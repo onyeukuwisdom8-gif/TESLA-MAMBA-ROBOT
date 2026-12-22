@@ -1,4 +1,4 @@
-/* SheTrade Premium Hub service worker — lightweight offline shell.
+/* TESLA MAMBA ROBOT service worker — lightweight offline shell.
    Precaches only the app shell (page, manifest, icons). The built JS/CSS
    bundles have hashed names, so they are cached at runtime instead of
    being precached here. API calls (the Pages Functions proxy to the
@@ -6,7 +6,7 @@
    to the network and are never cached or intercepted, so sign-in and
    live data keep working. Anything off-origin (Clerk, market data) is
    never touched either. */
-const CACHE_NAME = 'shetrade-v1';
+const CACHE_NAME = 'tesla-mamba-v1';
 const SHELL = [
   '/',
   '/index.html',

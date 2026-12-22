@@ -608,7 +608,7 @@ function StatementDocument(props: StatementDocumentProps) {
             <div className="text-xs" style={{ color: c.textDim }}>Statement ID: {statementId}</div>
           </div>
           <div className="text-right text-xs" style={{ color: c.textDim }}>
-            <div className="font-bold" style={{ color: c.text }}>SheTrade</div>
+            <div className="font-bold" style={{ color: c.text }}>TESLA MAMBA ROBOT</div>
             <div>Generated: {statementDate}</div>
             <div>Period: {periodLabel}</div>
           </div>
@@ -643,10 +643,10 @@ function StatementDocument(props: StatementDocumentProps) {
       {/* Footer */}
       <div className="px-6 sm:px-10 py-4 border-t text-xs" style={{ borderColor: c.border, color: c.textDim }}>
         <p className="mb-1">
-          This statement is generated electronically by SheTrade and is for informational purposes only.
+          This statement is generated electronically by TESLA MAMBA ROBOT and is for informational purposes only.
           Prices shown are from the simulated trading environment and do not represent real market values.
         </p>
-        <p>SheTrade Virtual Trading Platform — Statement ID: {statementId}</p>
+        <p>TESLA MAMBA ROBOT Virtual Trading Platform — Statement ID: {statementId}</p>
       </div>
     </div>
   );

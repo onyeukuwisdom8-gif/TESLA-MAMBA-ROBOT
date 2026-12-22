@@ -645,7 +645,7 @@ class ForexEngine {
         // transport, not the auth. Override with VITE_MARKET_STREAM_ORIGIN
         // (e.g. ws://localhost:PORT) for local development.
         const configuredOrigin = (import.meta.env.VITE_MARKET_STREAM_ORIGIN as string | undefined)?.trim();
-        const streamBase = (configuredOrigin && configuredOrigin !== '' ? configuredOrigin : 'wss://shetrade-mauritius-hub-production.up.railway.app').replace(/\/$/, '');
+        const streamBase = (configuredOrigin && configuredOrigin !== '' ? configuredOrigin : window.location.origin.replace(/^http/, 'ws')).replace(/\/$/, '');
         const socket = new WebSocket(`${streamBase}${body.path || '/api/market-stream'}?ticket=${encodeURIComponent(body.ticket)}`);
         this.socket = socket;
         socket.onopen = () => {

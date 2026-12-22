@@ -10,7 +10,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'shetrade-theme';
+const STORAGE_KEY = 'tesla-mamba-theme';
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';

@@ -1,5 +1,6 @@
 export const ADMIN_MFA_MAX_AGE_MINUTES = 5;
-export const DESIGNATED_ADMIN_EMAIL = "shetradepremiumhub@gmail.com";
+// Set DESIGNATED_ADMIN_EMAIL in Railway settings to Wisdom's TESLA MAMBA ROBOT admin email.
+export const DESIGNATED_ADMIN_EMAIL = (process.env.DESIGNATED_ADMIN_EMAIL || "").trim().toLowerCase();
 
 export function hasRecentVerifiedSecondFactor(
   sessionClaims: unknown,
@@ -23,7 +24,7 @@ export function hasServerAuthorizedAdminAccess(
   sessionClaims: unknown,
 ): boolean {
   if (!isAdmin) return false;
-  if (typeof profileEmail === "string" && profileEmail.trim().toLowerCase() === DESIGNATED_ADMIN_EMAIL) {
+  if (typeof profileEmail === "string" && DESIGNATED_ADMIN_EMAIL !== "" && profileEmail.trim().toLowerCase() === DESIGNATED_ADMIN_EMAIL) {
     return true;
   }
   return hasRecentVerifiedSecondFactor(sessionClaims);

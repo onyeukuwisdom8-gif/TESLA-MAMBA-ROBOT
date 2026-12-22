@@ -1307,7 +1307,7 @@ export default function AdminPanel({ notify }: Props) {
           </div>
           <div>
             <div className="text-sm font-bold text-ink">Company Panel</div>
-            <div className="text-xs text-ink-soft/50">SheTrade Premium Hub</div>
+            <div className="text-xs text-ink-soft/50">TESLA MAMBA ROBOT</div>
           </div>
         </div>
         <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
@@ -1332,7 +1332,7 @@ export default function AdminPanel({ notify }: Props) {
                 </div>
                 <div>
                   <div className="text-sm font-bold text-ink">Company Panel</div>
-                  <div className="text-xs text-ink-soft/50">SheTrade Premium Hub</div>
+                  <div className="text-xs text-ink-soft/50">TESLA MAMBA ROBOT</div>
                 </div>
               </div>
               <button onClick={() => setSidebarOpen(false)} className="p-1 text-ink-soft/40"><X className="w-5 h-5" /></button>
@@ -2748,7 +2748,7 @@ export default function AdminPanel({ notify }: Props) {
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Display Name</label>
                     <input type="text" value={settingsForm.whatsapp_display_name} onChange={e => setSettingsForm({ ...settingsForm, whatsapp_display_name: e.target.value })}
-                      placeholder="SheTrade Support"
+                      placeholder="TESLA MAMBA ROBOT Support"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                 </div>
@@ -2763,13 +2763,13 @@ export default function AdminPanel({ notify }: Props) {
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Telegram Username</label>
                     <input type="text" value={settingsForm.telegram_username} onChange={e => setSettingsForm({ ...settingsForm, telegram_username: e.target.value })}
-                      placeholder="@SheTradeSupport"
+                      placeholder="@TeslaMambaRobot"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Display Name</label>
                     <input type="text" value={settingsForm.telegram_display_name} onChange={e => setSettingsForm({ ...settingsForm, telegram_display_name: e.target.value })}
-                      placeholder="SheTrade Official"
+                      placeholder="TESLA MAMBA ROBOT Official"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                 </div>

@@ -30,6 +30,12 @@
   --scrim: 255 255 255;      /* overlay gradient base */
 }
 
+
+/* Light mode: gold accent text must stay readable on white */
+.light .text-gold-300, .light .text-gold-400 { color: #8a6d14; }
+.light .hover\:text-gold-300:hover { color: #755a1e; }
+html { background-color: rgb(var(--surface)); }
+
 /* ── Base ──────────────────────────────────────────────────── */
 html {
   scroll-behavior: smooth;

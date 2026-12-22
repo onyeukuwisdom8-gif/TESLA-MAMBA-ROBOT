@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useAuth as useClerkAuth, useClerk, useUser } from '@clerk/react';
+import { isPreviewMode } from '@/lib/preview';
 
 export interface Profile {
   id: string; first_name: string; last_name: string; username: string | null;
@@ -33,6 +34,7 @@ export type SecondFactorStrategy = 'totp' | 'email_code' | 'phone_code' | 'backu
 export interface AuthChallenge { email: string; kind: VerificationKind; strategy?: SecondFactorStrategy; safeIdentifier?: string }
 interface AuthResult { error: string | null; errorCode?: string; needsVerification?: boolean; challenge?: AuthChallenge }
 interface AuthContextValue {
+  isLoaded: boolean; isSignedIn: boolean;
   session: Session | null; user: UserResource; profile: Profile; loading: boolean; profileLoading: boolean; profileError: string | null; authChallenge: AuthChallenge | null;
   signUp: (data: SignUpData) => Promise<AuthResult>; verifyEmail: (code: string) => Promise<AuthResult>; resendVerificationCode: (email: string) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<AuthResult>; signOut: () => Promise<void>; resetPassword: (email: string) => Promise<{ error: string | null }>; updatePassword: (code: string, password: string) => Promise<{ error: string | null }>;
@@ -71,7 +73,23 @@ function parseProfile(value: Record<string, unknown> | null | undefined): Profil
   };
 }
 
+function PreviewAuthProvider({ children }: { children: ReactNode }) {
+  const err = async () => ({ error: 'Preview only: sign-in setup needed. No account is signed in.' });
+  return <AuthContext.Provider value={{
+    isLoaded: true, isSignedIn: false, session: null, user: ANONYMOUS_USER, profile: EMPTY_PROFILE,
+    loading: false, profileLoading: false, profileError: null, authChallenge: null,
+    signUp: err, verifyEmail: err, resendVerificationCode: err, signIn: err,
+    signOut: async () => {}, resetPassword: err, updatePassword: err,
+    loadDashboard: async () => ({ data: null, error: 'Preview only: sign-in setup needed.' }),
+    loadValuation: async () => ({ data: null, error: 'Preview only: sign-in setup needed.' }),
+    refreshProfile: async () => {},
+  }}>{children}</AuthContext.Provider>;
+}
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (isPreviewMode) return <PreviewAuthProvider>{children}</PreviewAuthProvider>;
+  return <ClerkAuthProvider>{children}</ClerkAuthProvider>;
+}
+function ClerkAuthProvider({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, userId } = useClerkAuth();
   const { user: clerkUser } = useUser();
   const { signOut: clerkSignOut } = useClerk();
@@ -148,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const session = isSignedIn ? { user, access_token: '' } : null;
   return (
     <AuthContext.Provider value={{
-      session, user, profile, loading: !isLoaded, profileLoading, profileError, authChallenge: null,
+      isLoaded: Boolean(isLoaded), isSignedIn: Boolean(isSignedIn), session, user, profile, loading: !isLoaded, profileLoading, profileError, authChallenge: null,
       signUp, verifyEmail, resendVerificationCode: simpleSuccess, signIn,
       signOut: async () => { await clerkSignOut(); }, resetPassword: simpleSuccess,
       updatePassword: simpleSuccess, loadDashboard, loadValuation, refreshProfile,

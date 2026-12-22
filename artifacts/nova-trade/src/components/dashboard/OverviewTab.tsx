@@ -172,7 +172,7 @@ export default function OverviewTab({ onNavigate, refreshKey }: Props) {
 
   const displayName = profile?.username || profile?.first_name || 'Trader';
   const firstName = profile?.first_name || '';
-  const welcomeKey = user ? `shetrade-welcome-${user.id}` : '';
+  const welcomeKey = user ? `tesla-mamba-welcome-${user.id}` : '';
 
   useEffect(() => {
     if (!user?.created_at || !welcomeKey) return;

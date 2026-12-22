@@ -17,7 +17,7 @@ const testimonials: Testimonial[] = [
     flag: 'GB',
     rating: 5,
     review:
-      'I have used three different brokers over the past decade, and SheTrade is the first one where the charting actually feels native. TradingView integration is seamless, and I can place orders directly from the chart without switching windows. The whole experience just flows.',
+      'I have used three different brokers over the past decade, and TESLA MAMBA ROBOT is the first one where the charting actually feels native. TradingView integration is seamless, and I can place orders directly from the chart without switching windows. The whole experience just flows.',
     avatar:
       'https://images.pexels.com/photos/5308640/pexels-photo-5308640.jpeg?auto=compress&cs=tinysrgb&h=350&w=350&fit=crop&crop=faces',
   },
@@ -158,7 +158,7 @@ export default function Testimonials() {
             Trusted by traders <span className="gradient-text-gold">worldwide</span>
           </h2>
           <p className="text-ink-soft/60 leading-relaxed">
-            Real experiences from traders who chose SheTrade Premium Hub — from
+            Real experiences from traders who chose TESLA MAMBA ROBOT — from
             first-time investors to seasoned professionals managing multiple
             accounts.
           </p>

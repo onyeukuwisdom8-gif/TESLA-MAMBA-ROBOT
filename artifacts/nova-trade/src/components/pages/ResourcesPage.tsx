@@ -74,7 +74,7 @@ export default function ResourcesPage(props: Props) {
             <div className="text-xs font-bold tracking-[0.2em] text-gold-400 uppercase mb-2">Learning Hub</div>
             <h2 className="text-3xl sm:text-4xl font-bold text-ink mb-4">Everything you need to grow</h2>
             <p className="text-ink-soft/60 leading-relaxed">
-              A comprehensive library of courses, videos, guides, and analysis — all free for SheTrade account holders.
+              A comprehensive library of courses, videos, guides, and analysis — all free for TESLA MAMBA ROBOT account holders.
             </p>
           </div>
 

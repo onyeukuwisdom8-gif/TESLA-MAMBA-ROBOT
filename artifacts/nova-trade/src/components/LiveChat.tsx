@@ -35,7 +35,7 @@ export default function LiveChat() {
         {
           id: ++msgId,
           sender: 'agent',
-          text: "Welcome to SheTrade. Live chat is not available right now. Please use the contact form or email support@shetrade.com and our team will get back to you.",
+          text: "Welcome to TESLA MAMBA ROBOT. Live chat is not available right now. Please use the contact form or email support@teslamambarobot.example and our team will get back to you.",
           time: nowTime(),
         },
       ]);
@@ -62,7 +62,7 @@ export default function LiveChat() {
       setTyping(false);
       setMessages((prev) => [
         ...prev,
-        { id: ++msgId, sender: 'agent', text: "Live chat is not available. Please email support@shetrade.com or use the contact form and our team will respond as soon as possible.", time: nowTime() },
+        { id: ++msgId, sender: 'agent', text: "Live chat is not available. Please email support@teslamambarobot.example or use the contact form and our team will respond as soon as possible.", time: nowTime() },
       ]);
     }, 800);
   };
@@ -77,16 +77,16 @@ export default function LiveChat() {
         >
           <div className="bg-surface-3 rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col" style={{ height: 'min(520px, calc(100vh - 130px))' }}>
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-navy-900 to-navy-800 border-b border-gold-500/20">
+            <div className="flex items-center justify-between px-4 py-3.5 bg-surface-3 border-b border-border">
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gold-300 to-gold-500 flex items-center justify-center">
                     <Headphones className="w-5 h-5 text-navy-950" />
                   </div>
-                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-bull rounded-full border-2 border-navy-900"></span>
+                  <span className="absolute bottom-0 right-0 w-3 h-3 bg-bull rounded-full border-2 border-surface-3"></span>
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-white">SheTrade Support</div>
+                  <div className="text-sm font-bold text-ink">TESLA MAMBA ROBOT Support</div>
                   <div className="text-[11px] text-bull flex items-center gap-1">
                     <span className="w-1.5 h-1.5 bg-bull rounded-full"></span> Online now
                   </div>
@@ -94,7 +94,7 @@ export default function LiveChat() {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                className="p-1.5 rounded-lg text-ink-soft/60 hover:text-ink hover:bg-surface transition-colors"
                 aria-label="Close chat"
               >
                 <X className="w-5 h-5" />

@@ -2,14 +2,18 @@
 // frontend can talk to the live API on the same origin.
 // It also carries /api/__clerk so Clerk sign-in works through the site.
 
-const BACKEND = "https://shetrade-mauritius-hub-production.up.railway.app";
+// Set BACKEND_URL in Cloudflare Pages settings to the TESLA MAMBA ROBOT Railway backend.
+// No default: never fall back to another broker's live backend.
+const BACKEND = "";
 
 export async function onRequest(context: any) {
+  const backend = (context.env?.BACKEND_URL || BACKEND).replace(/\/$/, "");
+  if (!backend) return new Response(JSON.stringify({error:"BACKEND_URL not configured"}), {status:503, headers:{"content-type":"application/json"}});
   const request = context.request;
 
   const url = new URL(request.url);
 
-  const target = BACKEND + url.pathname + url.search;
+  const target = backend + url.pathname + url.search;
 
   const headers = new Headers(request.headers);
 

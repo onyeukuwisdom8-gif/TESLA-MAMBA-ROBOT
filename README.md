@@ -1,10 +1,10 @@
-# SheTrade Premium Hub
+# TESLA MAMBA ROBOT
 
-SheTrade Premium Hub is a trading platform website with a user dashboard,
+TESLA MAMBA ROBOT is a trading platform website with a user dashboard,
 Mamba Robot packages, deposits and withdrawals, and a Company Panel for
 the admin inside the dashboard.
 
-Live site: https://shetradepremiumhub.site
+Live site: not deployed yet. Domain to be chosen by Wisdom.
 
 ## What is inside this code
 
@@ -62,3 +62,13 @@ settings yourself. Do not send secret values in chat.
    to the backend and to Clerk sign-in.
 5. Test sign-in, dashboard, Mamba packages, deposits, withdrawals,
    and the Company Panel before telling users.
+
+## TESLA MAMBA ROBOT deploy settings (no secrets in code)
+
+- Cloudflare Pages: build frontend, set `BACKEND_URL` to the new Railway backend URL,
+  `VITE_CLERK_PUBLISHABLE_KEY` to the new Clerk app publishable key,
+  optional `VITE_MARKET_STREAM_ORIGIN=wss://<new-railway-host>`.
+- Railway backend: new Postgres `DATABASE_URL`, new Clerk secret/publishable keys,
+  `DESIGNATED_ADMIN_EMAIL` = Wisdom admin email, price-feed keys if used.
+- Clerk: create a NEW Clerk application for TESLA MAMBA ROBOT. Do not reuse SheTrade Clerk.
+- Database: new Postgres, run `lib/db/migrations/` in order. Do not reuse SheTrade database.

@@ -1481,7 +1481,7 @@ export default function MambaTab({ notify, onNavigate }: Props) {
 
       <p className="mt-6 flex items-center gap-2 text-xs" style={{ color: DARK.dim }}>
         <Wallet className="h-3.5 w-3.5" />
-        Wallet balance: {formatMoney(status?.wallet_balance ?? 0)} · All Mamba charges use your existing SheTrade wallet. Daily allowances reset at 00:00 UTC.
+        Wallet balance: {formatMoney(status?.wallet_balance ?? 0)} · All Mamba charges use your existing TESLA MAMBA ROBOT wallet. Daily allowances reset at 00:00 UTC.
       </p>
     </div>
   );

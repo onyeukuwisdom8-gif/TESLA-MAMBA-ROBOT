@@ -60,7 +60,7 @@ export default function RegistrationDetailsPage() {
       <div className="mx-auto max-w-2xl">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-300">SheTrade</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-300">TESLA MAMBA ROBOT</p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Finish setting up your account</h1>
             <p className="mt-2 text-sm text-ink-soft/60">Your email is verified. Add your details before your account enters company review.</p>
           </div>
