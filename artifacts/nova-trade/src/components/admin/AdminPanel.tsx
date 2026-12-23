@@ -1421,7 +1421,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
             <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur">
               <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
                 <button type="button" onClick={() => setView('overview')} className="flex min-w-0 items-center gap-3 text-left">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-2xl font-black italic text-white shadow-lg shadow-red-950/50">C</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-2xl font-black italic text-white shadow-lg shadow-red-950/50">T</span>
                   <span className="min-w-0">
                     <span className="block truncate text-base font-extrabold tracking-wide text-white sm:text-lg">Coinmarket Cap</span>
                     <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-red-300">Super Admin</span>

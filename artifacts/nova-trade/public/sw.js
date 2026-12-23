@@ -6,7 +6,7 @@
    to the network and are never cached or intercepted, so sign-in and
    live data keep working. Anything off-origin (Clerk, market data) is
    never touched either. */
-const CACHE_NAME = 'tesla-mamba-v1';
+const CACHE_NAME = 'coinmarket-cap-t-logo-v2';
 const SHELL = [
   '/',
   '/index.html',
@@ -14,7 +14,10 @@ const SHELL = [
   '/icon-192.png',
   '/icon-512.png',
   '/icon-512-maskable.png',
-  '/apple-touch-icon.png'
+  '/apple-touch-icon.png',
+  '/favicon.svg',
+  '/logo.svg',
+  '/og-image.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,5 +1,6 @@
 import type { ToastType } from '@/components/Toast';
 import type { NavFeaturePage } from '@/components/Navbar';
+import BrandLogo from '@/components/SheTradeLogoSVG';
 interface Props { notify?: (type: ToastType, message: string) => void; onHome?: () => void; onNavigate?: (page: NavFeaturePage) => void; onOpenLogin?: () => void; onOpenSignUp?: () => void; }
 export default function Footer({ notify, onHome, onNavigate, onOpenLogin, onOpenSignUp }: Props) {
   const links: { label: string; action?: () => void }[] = [
@@ -16,7 +17,7 @@ export default function Footer({ notify, onHome, onNavigate, onOpenLogin, onOpen
         <div className="grid gap-10 md:grid-cols-2">
           <div>
             <button type="button" onClick={onHome} className="flex items-center gap-2" aria-label="Coinmarket Cap home">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3861fb]"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5 9 11l3.2 3L19.5 6.5" /><path d="M15.8 6.5h3.7v3.7" /></svg></span>
+              <BrandLogo variant="icon" height={32} className="h-8 w-8" />
               <span className="text-lg font-bold text-ink">Coinmarket Cap</span>
             </button>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-soft/60">Coinmarket Cap trades for anyone, anytime, while you sleep. Trading carries risk and profit is never guaranteed.</p>

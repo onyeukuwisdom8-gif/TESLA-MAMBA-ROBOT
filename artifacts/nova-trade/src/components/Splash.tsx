@@ -16,7 +16,7 @@ const COINS = [
 ] as const;
 
 const COIN_MS = 800; // each coin
-const LOGO_MS = 1200; // final Mamba hold
+const LOGO_MS = 1200; // final T brand hold
 const FADE_MS = 450;
 
 function CoinArt({ id }: { id: (typeof COINS)[number]['id'] }) {
@@ -67,7 +67,7 @@ function CoinArt({ id }: { id: (typeof COINS)[number]['id'] }) {
 }
 
 export default function Splash({ onDone }: { onDone: () => void }) {
-  // Phases 0-4: coins in COINS order. Phase 5: Mamba logo. Phase 6: fade out.
+  // Phases 0-4: coins in COINS order. Phase 5: T brand logo. Phase 6: fade out.
   const [phase, setPhase] = useState(0);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -116,26 +116,26 @@ export default function Splash({ onDone }: { onDone: () => void }) {
         .tmr-sol{background:radial-gradient(circle at 34% 28%,#2a2a4a,#14142b 60%,#0a0a18);border:5px solid #9945ff}
         .tmr-trx{background:radial-gradient(circle at 34% 28%,#ff8a8a,#e60012 52%,#8f000c);border:5px solid #ff6b6b}
         .tmr-usdc{background:radial-gradient(circle at 34% 28%,#7db8f0,#2775ca 52%,#174a82);border:5px solid #8fc3f2}
-        .tmr-logoCoin{background:radial-gradient(circle at 34% 28%,#1c2a44,#070a12 65%);border:4px solid #f5d060;flex-direction:column}
+        .tmr-logoCoin{background:radial-gradient(circle at 34% 28%,#2a1414,#070a12 65%);border:4px solid #f97316;flex-direction:column}
         .tmr-name{margin-top:26px;text-align:center;min-height:64px}
-        .tmr-brand{color:#f5d060;font-size:clamp(22px,6vw,34px);font-weight:800;letter-spacing:3px;animation:tmrUp .7s ease both}
-        .tmr-brand span{color:#22c55e}
+        .tmr-brand{color:#ffffff;font-size:clamp(22px,6vw,34px);font-weight:800;letter-spacing:3px;animation:tmrUp .7s ease both}
+        .tmr-brand span{color:#fb923c}
         .tmr-sub{color:#cbd5e1;font-size:13px;letter-spacing:5px;margin-top:8px;animation:tmrUp .7s .15s ease both}
         @keyframes tmrUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
         .tmr-label{color:#e2e8f0;font-size:16px;letter-spacing:4px;font-weight:700;text-transform:uppercase;animation:tmrUp .45s ease both}
         .tmr-bar{width:180px;height:4px;border-radius:99px;background:#ffffff22;margin-top:18px;overflow:hidden}
-        .tmr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d060,#22c55e);animation:tmrLoad 5.2s linear forwards}
+        .tmr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef4444,#fb923c);animation:tmrLoad 5.2s linear forwards}
         @keyframes tmrLoad{to{width:100%}}
         .tmr-skip{position:absolute;top:22px;right:22px;background:#ffffff14;color:#fff;border:1px solid #ffffff44;border-radius:99px;padding:9px 20px;font-size:14px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px)}
-        .tmr-skip:hover{background:#f5d060;color:#111}
+        .tmr-skip:hover{background:#f97316;color:#fff}
 
         html.light .tmr-splash{background:radial-gradient(ellipse at 50% 42%,#ffffff 0%,#eef4ff 48%,#dbeafe 100%)}
         html.light .tmr-label{color:#1e293b}
         html.light .tmr-sub{color:#475569}
-        html.light .tmr-brand{color:#92600a}
-        html.light .tmr-brand span{color:#15803d}
+        html.light .tmr-brand{color:#111827}
+        html.light .tmr-brand span{color:#ea580c}
         html.light .tmr-skip{background:#ffffffcc;color:#1e293b;border-color:#94a3b8}
-        html.light .tmr-skip:hover{background:#f5d060;color:#111}
+        html.light .tmr-skip:hover{background:#f97316;color:#fff}
         html.light .tmr-bar{background:#0f172a22}
         html.light .tmr-stars{opacity:.35}
         @media (prefers-reduced-motion:reduce){

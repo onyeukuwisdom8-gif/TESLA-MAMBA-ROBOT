@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, Sun, Moon, LayoutDashboard, LogOut, ChevronRight } from 'lucide-react';
 import { useTheme } from '@/lib/theme-context';
 import { useAuth } from '@/lib/auth-context';
+import BrandLogo from '@/components/SheTradeLogoSVG';
 
 export type NavFeaturePage = 'market' | 'platform' | 'account' | 'about';
 export type NavPage = NavFeaturePage | 'sign-up' | 'sign-in';
@@ -32,7 +33,7 @@ export default function Navbar({ onHome, onLaunchDashboard, onOpenLogin, onOpenS
     <nav className="bg-surface border-b border-border sticky top-0 z-50">
       <div className="px-4 sm:px-6"><div className="relative flex items-center justify-between h-16 sm:h-20">
         <button type="button" onClick={() => go(onHome)} className="flex items-center gap-2 min-w-0" aria-label="Coinmarket Cap home">
-          <span className="flex h-7 w-7 sm:h-8 sm:w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#3861fb]" aria-hidden="true"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5 9 11l3.2 3L19.5 6.5" /><path d="M15.8 6.5h3.7v3.7" /></svg></span>
+          <BrandLogo variant="icon" height={32} className="h-7 w-7 flex-shrink-0 sm:h-8 sm:w-8" />
           <span className="whitespace-nowrap text-[17px] sm:text-[19px] font-bold leading-none tracking-[-0.02em] text-ink">Coinmarket Cap</span>
         </button>
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
