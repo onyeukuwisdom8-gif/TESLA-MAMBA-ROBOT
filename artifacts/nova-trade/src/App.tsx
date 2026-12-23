@@ -53,7 +53,7 @@ function pathForView(next: View) {
 
 function AppContent() {
   const { toasts, addToast, closeToast } = useToasts();
-  const { isLoaded, isSignedIn, user, profile, profileLoading, profileError, refreshProfile } = useAuth();
+  const { isLoaded, isSignedIn, user, profile, profileError, refreshProfile } = useAuth();
   const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
   const [signedInPublicLanding, setSignedInPublicLanding] = useState(false);
   // Splash shows on every fresh landing load and every refresh (no once-per-session gate).
@@ -127,6 +127,38 @@ function AppContent() {
           <button type="button" onClick={() => navigate('landing')} className="mt-5 rounded-lg bg-gold-300 px-4 py-2 text-sm font-bold text-navy-950">Back to home</button>
         </div>
       </div>
+    );
+  }
+  if (view === 'dashboard') {
+    // Signed-out direct visits are redirected to the public landing page by
+    // the effect above; do not flash the landing page/splash meanwhile.
+    if (!isSignedIn) {
+      return <div className="flex min-h-screen items-center justify-center bg-surface text-muted-foreground">Loading secure session…</div>;
+    }
+    if (profileError && !profile.id) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
+          <div className="max-w-md rounded-2xl border border-border bg-surface-2 p-7 text-center">
+            <h1 className="text-xl font-bold text-ink">Your account is temporarily unavailable</h1>
+            <p className="mt-2 text-sm text-ink-soft/60">{profileError}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => void refreshProfile()} className="rounded-lg bg-gold-300 px-4 py-2 text-sm font-bold text-navy-950">Try again</button>
+              <button type="button" onClick={() => navigate('landing')} className="rounded-lg border border-border px-4 py-2 text-sm font-bold text-ink">Back to home</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (!profile.id) {
+      return <div className="flex min-h-screen items-center justify-center bg-surface text-muted-foreground">Loading your secure profile…</div>;
+    }
+    const needsRegistrationDetails = Boolean(profile.id && user.id && !profile.is_admin && !profile.country);
+    if (needsRegistrationDetails) return <RegistrationDetailsPage />;
+    return (
+      <>
+        <DashboardShell onExit={() => navigate('landing')} notify={addToast} />
+        <ToastContainer toasts={toasts} onClose={closeToast} />
+      </>
     );
   }
   if (featurePages.includes(view as FeaturePage)) return <><FeaturePageView page={view as FeaturePage} {...pageProps} /><ToastContainer toasts={toasts} onClose={closeToast} /><LiveChat /></>;
