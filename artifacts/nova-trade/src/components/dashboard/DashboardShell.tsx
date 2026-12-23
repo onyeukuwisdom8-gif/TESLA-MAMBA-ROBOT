@@ -39,6 +39,7 @@ import MessagesTab from '@/components/dashboard/MessagesTab';
 import WatchlistTab from '@/components/dashboard/WatchlistTab';
 import NotificationsTab from '@/components/dashboard/NotificationsTab';
 import AdminPanel from '@/components/admin/AdminPanel';
+import AdminPasswordGate from '@/components/admin/AdminPasswordGate';
 import AdminErrorBoundary from '@/components/admin/AdminErrorBoundary';
 import MarketsTab from '@/components/dashboard/MarketsTab';
 import LiveChartTab from '@/components/dashboard/LiveChartTab';
@@ -487,7 +488,9 @@ export default function DashboardShell({ onExit, notify }: Props) {
           )}
           {tab === 'admin' && isAdmin && (
             <AdminErrorBoundary>
-              <AdminPanel notify={notify} />
+              <AdminPasswordGate notify={notify}>
+                <AdminPanel notify={notify} />
+              </AdminPasswordGate>
             </AdminErrorBoundary>
           )}
         </div>

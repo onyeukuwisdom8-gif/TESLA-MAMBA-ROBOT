@@ -24,6 +24,7 @@ import * as schema from "@workspace/db/schema";
 import { getCurrentMarketPrice } from "../market-stream";
 import { findMambaAssetByNormalized, getMambaAssetPrice } from "../lib/mamba-prices";
 import { hasServerAuthorizedAdminAccess } from "../lib/admin-security";
+import { checkAdminPasswordSession } from "../lib/admin-password";
 import { isDatabaseFailure } from "../lib/database-errors";
 import {
   isMambaExecutionConfigured,
@@ -121,6 +122,13 @@ async function requireMambaAdmin(req: Request, res: Response, identity?: MambaId
   if (!hasServerAuthorizedAdminAccess(actor.isAdmin, actor.profileEmail, actor.claims)) {
     res.status(403).json({ error: "A recent verified second factor is required for company access.", code: "ADMIN_MFA_REQUIRED" });
     return null;
+  }
+  try {
+    const gate = await checkAdminPasswordSession(req, actor);
+    if (!gate.ok) { res.status(gate.status).json({ error: gate.error, code: gate.code }); return null; }
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDbUnavailable(res); return null; }
+    throw error;
   }
   return actor;
 }

@@ -1,5 +1,6 @@
 import AdminPanel, { type AdminView } from './AdminPanel';
 import AdminErrorBoundary from './AdminErrorBoundary';
+import AdminPasswordGate from './AdminPasswordGate';
 import type { ToastType } from '@/components/Toast';
 
 const TAB_TO_VIEW: Record<string, AdminView> = {
@@ -68,6 +69,7 @@ export default function SuperAdminPage({ notify, onExit, onSignOut }: Props) {
 
   return (
     <AdminErrorBoundary>
+      <AdminPasswordGate notify={notify}>
       <AdminPanel
         notify={notify}
         variant="super"
@@ -76,6 +78,7 @@ export default function SuperAdminPage({ notify, onExit, onSignOut }: Props) {
         onExit={onExit}
         onSignOut={onSignOut}
       />
+      </AdminPasswordGate>
     </AdminErrorBoundary>
   );
 }

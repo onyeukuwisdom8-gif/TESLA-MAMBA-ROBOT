@@ -8,6 +8,11 @@ import { createPrivateUploadUrl } from "../lib/objectStorage";
 import { getCountryData } from "countries-list";
 import { calculateLiveValuation } from "../lib/live-valuation";
 import { hasServerAuthorizedAdminAccess, DESIGNATED_ADMIN_EMAIL } from "../lib/admin-security";
+import {
+  ADMIN_PASSWORD_KEY, ADMIN_PASSWORD_MIN_LENGTH, ADMIN_MAX_FAILED_ATTEMPTS, ADMIN_LOCKOUT_MS,
+  checkAdminPasswordSession, clearAdminSessionCookie, hashAdminPassword, issueAdminSessionToken,
+  loadAdminPasswordRecord, saveAdminPasswordRecord, setAdminSessionCookie, verifyAdminPassword,
+} from "../lib/admin-password";
 import { isDatabaseFailure } from "../lib/database-errors";
 import { getTableAccessPolicy, sanitizePublicPaymentMethodRow } from "../lib/table-access";
 import { depositCredit } from "../lib/mamba-v2";
@@ -722,8 +727,39 @@ async function requireAdminMfa(req: Request, res: Response, identity?: Awaited<R
     res.status(403).json({ error: "A recent verified second factor is required for company access.", code: "ADMIN_MFA_REQUIRED" });
     return null;
   }
+  // Extra admin panel password lock: enforced here so every admin RPC,
+  // admin table access and the admin preflight require an unlocked session.
+  try {
+    const gate = await checkAdminPasswordSession(req, actor);
+    if (!gate.ok) {
+      res.status(gate.status).json({ error: gate.error, code: gate.code });
+      return null;
+    }
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return null; }
+    throw error;
+  }
   return actor;
 }
+
+/** Admin identity check WITHOUT the password gate (for setup/unlock/status). */
+async function requireAdminIdentity(req: Request, res: Response) {
+  const actor = await auth(req);
+  if (actor.databaseUnavailable) { respondDatabaseUnavailable(res); return null; }
+  if (!actor.userId) { res.status(401).json({ error: "Authentication required." }); return null; }
+  if (!actor.isAdmin) { res.status(403).json({ error: "Company access required." }); return null; }
+  if (!hasServerAuthorizedAdminAccess(actor.isAdmin, actor.profileEmail, actor.claims)) {
+    res.status(403).json({ error: "A recent verified second factor is required for company access.", code: "ADMIN_MFA_REQUIRED" });
+    return null;
+  }
+  return actor;
+}
+
+function isDesignatedAdmin(actor: { profileEmail: string | null }): boolean {
+  return DESIGNATED_ADMIN_EMAIL !== "" &&
+    (actor.profileEmail ?? "").trim().toLowerCase() === DESIGNATED_ADMIN_EMAIL;
+}
+
 async function requireUser(req: Request, res: Response): Promise<string | null> {
   const identity = await auth(req);
   if (identity.databaseUnavailable) { respondDatabaseUnavailable(res); return null; }
@@ -1076,6 +1112,156 @@ nova.get("/admin-preflight", async (req, res) => {
   // This endpoint deliberately performs no Admin data fan-out. It is only a
   // server-authoritative gate before the Admin UI starts its parallel loads.
   res.json({ data: { ok: true, role: "SUPER_ADMIN" } });
+});
+
+/* ------------------------------------------------------------------ */
+/* Admin panel password lock                                           */
+/* ------------------------------------------------------------------ */
+
+nova.get("/admin-password/status", async (req, res) => {
+  const actor = await requireAdminIdentity(req, res);
+  if (!actor) return;
+  try {
+    const loaded = await loadAdminPasswordRecord();
+    const gate = loaded ? await checkAdminPasswordSession(req, actor) : null;
+    res.json({
+      data: {
+        configured: Boolean(loaded),
+        unlocked: Boolean(gate?.ok),
+        canSetup: !loaded && isDesignatedAdmin(actor),
+        lockedUntil: loaded?.record.lockedUntil && loaded.record.lockedUntil > Date.now()
+          ? new Date(loaded.record.lockedUntil).toISOString() : null,
+      },
+    });
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
+    throw error;
+  }
+});
+
+nova.post("/admin-password/setup", async (req, res) => {
+  const actor = await requireAdminIdentity(req, res);
+  if (!actor) return;
+  if (!isDesignatedAdmin(actor)) {
+    res.status(403).json({ error: "Only the designated Super Admin can set the admin panel password." });
+    return;
+  }
+  const password = String(req.body?.password ?? "");
+  const confirm = String(req.body?.confirmPassword ?? "");
+  if (password.length < ADMIN_PASSWORD_MIN_LENGTH) {
+    res.status(400).json({ error: `Password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.` });
+    return;
+  }
+  if (password !== confirm) {
+    res.status(400).json({ error: "Passwords do not match." });
+    return;
+  }
+  try {
+    const existing = await loadAdminPasswordRecord();
+    if (existing) {
+      res.status(409).json({ error: "An admin panel password is already set. Unlock and change it instead.", code: "ADMIN_PASSWORD_ALREADY_SET" });
+      return;
+    }
+    const record = hashAdminPassword(password, 1);
+    await saveAdminPasswordRecord(null, record);
+    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    res.json({ data: { ok: true, configured: true, unlocked: true } });
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
+    throw error;
+  }
+});
+
+nova.post("/admin-password/unlock", async (req, res) => {
+  const actor = await requireAdminIdentity(req, res);
+  if (!actor) return;
+  const password = String(req.body?.password ?? "");
+  try {
+    const loaded = await loadAdminPasswordRecord();
+    if (!loaded) {
+      res.status(403).json({ error: "Set an admin panel password to unlock company access.", code: "ADMIN_PASSWORD_SETUP_REQUIRED" });
+      return;
+    }
+    const { rowId, record } = loaded;
+    const now = Date.now();
+    if (record.lockedUntil && record.lockedUntil > now) {
+      res.status(429).json({
+        error: "Too many wrong attempts. Try again later.",
+        code: "ADMIN_PASSWORD_LOCKED",
+        retryAfterSeconds: Math.ceil((record.lockedUntil - now) / 1000),
+      });
+      return;
+    }
+    if (!password || !verifyAdminPassword(password, record)) {
+      const failedAttempts = (record.failedAttempts ?? 0) + 1;
+      const locked = failedAttempts >= ADMIN_MAX_FAILED_ATTEMPTS;
+      await saveAdminPasswordRecord(rowId, {
+        ...record,
+        failedAttempts: locked ? 0 : failedAttempts,
+        lockedUntil: locked ? now + ADMIN_LOCKOUT_MS : null,
+      });
+      if (locked) {
+        res.status(429).json({
+          error: "Too many wrong attempts. Admin panel locked for 15 minutes.",
+          code: "ADMIN_PASSWORD_LOCKED",
+          retryAfterSeconds: Math.ceil(ADMIN_LOCKOUT_MS / 1000),
+        });
+        return;
+      }
+      res.status(401).json({
+        error: "Wrong admin panel password.",
+        code: "ADMIN_PASSWORD_WRONG",
+        attemptsRemaining: ADMIN_MAX_FAILED_ATTEMPTS - failedAttempts,
+      });
+      return;
+    }
+    if (record.failedAttempts || record.lockedUntil) {
+      await saveAdminPasswordRecord(rowId, { ...record, failedAttempts: 0, lockedUntil: null });
+    }
+    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    res.json({ data: { ok: true, unlocked: true } });
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
+    throw error;
+  }
+});
+
+nova.post("/admin-password/change", async (req, res) => {
+  const actor = await requireAdminMfa(req, res); // must already be unlocked
+  if (!actor) return;
+  const currentPassword = String(req.body?.currentPassword ?? "");
+  const newPassword = String(req.body?.newPassword ?? "");
+  const confirm = String(req.body?.confirmPassword ?? "");
+  if (newPassword.length < ADMIN_PASSWORD_MIN_LENGTH) {
+    res.status(400).json({ error: `Password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.` });
+    return;
+  }
+  if (newPassword !== confirm) {
+    res.status(400).json({ error: "Passwords do not match." });
+    return;
+  }
+  try {
+    const loaded = await loadAdminPasswordRecord();
+    if (!loaded || !verifyAdminPassword(currentPassword, loaded.record)) {
+      res.status(401).json({ error: "Current admin panel password is wrong.", code: "ADMIN_PASSWORD_WRONG" });
+      return;
+    }
+    // Version bump invalidates every earlier unlock session.
+    const record = hashAdminPassword(newPassword, loaded.record.version + 1);
+    await saveAdminPasswordRecord(loaded.rowId, record);
+    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    res.json({ data: { ok: true, unlocked: true } });
+  } catch (error) {
+    if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
+    throw error;
+  }
+});
+
+nova.post("/admin-password/lock", async (req, res) => {
+  const actor = await requireAdminIdentity(req, res);
+  if (!actor) return;
+  clearAdminSessionCookie(res);
+  res.json({ data: { ok: true, unlocked: false } });
 });
 
 nova.get("/account-events", async (req, res) => {
@@ -2073,6 +2259,7 @@ nova.post("/rpc/:name", async (req, res) => {
     if (name === "admin_save_settings") {
       const settings = args.p_settings && typeof args.p_settings === "object" ? args.p_settings as Record<string, unknown> : {};
       for (const [key, value] of Object.entries(settings)) {
+        if (key === ADMIN_PASSWORD_KEY) continue; // password hash is never settings-editable
         const serialized = typeof value === "string" ? value : JSON.stringify(value);
         const old = (await db.select().from(schema.adminSettings).where(eq(schema.adminSettings.key, key)).limit(1))[0];
         if (old) await db.update(schema.adminSettings).set({ value: serialized }).where(eq(schema.adminSettings.id, old.id));
@@ -2565,7 +2752,11 @@ nova.all("/table/:table", async (req, res) => {
       const order = String(req.query.order ?? (tableName === "portfolios" ? "created_at.asc" : "created_at.desc")); const [col, direction] = order.split(".");
       if (table[camel(col)]) q = q.orderBy(direction === "asc" ? table[camel(col)] : desc(table[camel(col)]));
       if (req.query.limit) q = q.limit(Math.min(Number(req.query.limit), 500)); if (req.query.offset) q = q.offset(Number(req.query.offset));
-      const rows = await q;
+      const allRows = await q;
+      // The admin panel password hash must never leave the server.
+      const rows = tableName === "admin_settings"
+        ? allRows.filter((row: any) => row.key !== ADMIN_PASSWORD_KEY)
+        : allRows;
       let data = rows.map((row: any) => {
         const value = tableName === "orders" ? orderOutput(row) : output(row);
         if (accessPolicy.publicPaymentRead) return sanitizePublicPaymentMethodRow(tableName, value);
@@ -2583,6 +2774,14 @@ nova.all("/table/:table", async (req, res) => {
     }
     if (!isAdmin && tableName === "profiles" && req.method !== "PATCH" && req.method !== "PUT") {
       res.status(405).json({ error: "Profiles can only be updated through the authenticated profile operation." }); return;
+    }
+    if (tableName === "admin_settings" && req.method !== "GET" && req.method !== "HEAD") {
+      const bodies = Array.isArray(req.body) ? req.body : [req.body ?? {}];
+      if (bodies.some((b: any) => b?.key === ADMIN_PASSWORD_KEY) ||
+          filters.some(([k, raw]) => camel(k) === "key" && String(Array.isArray(raw) ? raw[0] : raw).endsWith(ADMIN_PASSWORD_KEY))) {
+        res.status(403).json({ error: "The admin panel password cannot be changed here." });
+        return;
+      }
     }
     if (req.method === "POST") {
       const payloads = Array.isArray(req.body) ? req.body : [req.body ?? {}];
