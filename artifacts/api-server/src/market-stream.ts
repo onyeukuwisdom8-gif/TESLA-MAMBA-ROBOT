@@ -163,10 +163,53 @@ export function getCurrentMarketQuote(symbol: string, userId?: string | null) {
   };
 }
 
+// Stateless signed tickets: on serverless (Vercel) the HTTP request that
+// issues a ticket and the WebSocket upgrade may land on different instances,
+// so an in-memory map cannot validate them. Sign {userId, exp} with HMAC
+// instead. Secret comes from MARKET_STREAM_TICKET_SECRET, else
+// CLERK_SECRET_KEY (already required in production). The in-memory map is
+// kept only as a fallback for local dev without either secret.
+// Trade-off: a signed ticket cannot be single-use without shared storage;
+// it expires in 30 seconds, which bounds replay.
+const ticketSecret = process.env.MARKET_STREAM_TICKET_SECRET || process.env.CLERK_SECRET_KEY || "";
+const signTicketPayload = (payload: string) =>
+  crypto.createHmac("sha256", ticketSecret).update(payload).digest("base64url");
+
 export function issueMarketTicket(userId?: string | null) {
-  const ticket = crypto.randomUUID();
-  tickets.set(ticket, { userId: userId?.trim() || "", expiresAt: Date.now() + 30_000 });
-  return ticket;
+  const cleanUserId = userId?.trim() || "";
+  if (!ticketSecret) {
+    const ticket = crypto.randomUUID();
+    tickets.set(ticket, { userId: cleanUserId, expiresAt: Date.now() + 30_000 });
+    return ticket;
+  }
+  const payload = Buffer.from(JSON.stringify({
+    u: cleanUserId,
+    exp: Date.now() + 30_000,
+    n: crypto.randomUUID(),
+  })).toString("base64url");
+  return `${payload}.${signTicketPayload(payload)}`;
+}
+
+function verifyMarketTicket(ticket: string): { userId: string } | null {
+  if (ticketSecret && ticket.includes(".")) {
+    const [payload, signature] = ticket.split(".", 2);
+    if (!payload || !signature) return null;
+    const expected = signTicketPayload(payload);
+    const given = Buffer.from(signature);
+    const wanted = Buffer.from(expected);
+    if (given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) return null;
+    try {
+      const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { u?: unknown; exp?: unknown };
+      if (typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
+      return { userId: typeof parsed.u === "string" ? parsed.u : "" };
+    } catch {
+      return null;
+    }
+  }
+  const stored = tickets.get(ticket);
+  if (!stored || stored.expiresAt < Date.now()) return null;
+  tickets.delete(ticket);
+  return { userId: stored.userId };
 }
 
 const controlKey = (symbol: string, userId: string) => `${userId}:${symbol}`;
@@ -395,13 +438,12 @@ export function attachMarketStream(server: Server) {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (url.pathname !== "/api/market-stream") return;
     const handshakeStartedAt = performance.now();
-    const ticket = tickets.get(url.searchParams.get("ticket") ?? "");
-    if (!ticket || ticket.expiresAt < Date.now()) {
+    const ticket = verifyMarketTicket(url.searchParams.get("ticket") ?? "");
+    if (!ticket) {
       socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
       socket.destroy();
       return;
     }
-    tickets.delete(url.searchParams.get("ticket") ?? "");
     wss.handleUpgrade(request, socket, head, (ws) => {
       observeMarketSocket(ws, logger, handshakeStartedAt);
       wss.emit("connection", ws, request, ticket.userId || null);

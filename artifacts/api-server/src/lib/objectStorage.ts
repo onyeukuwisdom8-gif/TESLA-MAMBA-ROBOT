@@ -1,22 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Storage } from "@google-cloud/storage";
 
+// NOTE: uploads rely on the Replit object-storage sidecar, which does not
+// exist on Vercel. Until PRIVATE_OBJECT_DIR + a real storage provider are
+// configured, createPrivateUploadUrl throws and proof upload is unavailable.
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
-
-const storage = new Storage({
-  credentials: {
-    audience: "replit",
-    subject_token_type: "access_token",
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: "external_account",
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: { type: "json", subject_token_field_name: "access_token" },
-    },
-    universe_domain: "googleapis.com",
-  },
-  projectId: "",
-});
 
 function parseObjectPath(path: string) {
   const parts = `/${path}`.replace(/^\/+/, "/").split("/");

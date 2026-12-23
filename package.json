@@ -8,7 +8,9 @@
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "test": "pnpm --filter @workspace/scripts test",
-    "test:release": "node scripts/release-smoke.mjs"
+    "test:release": "node scripts/release-smoke.mjs",
+    "build:vercel": "pnpm --filter @workspace/nova-trade run build && pnpm --filter @workspace/api-server run build",
+    "db:setup": "node lib/db/scripts/setup-db.mjs"
   },
   "private": true,
   "dependencies": {
