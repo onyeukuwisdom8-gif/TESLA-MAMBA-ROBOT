@@ -5,7 +5,7 @@ import {
   UserCircle, History, X, LineChart, PieChart, Plus, Trash2, Edit3, Eye, EyeOff, DollarSign,
   LayoutDashboard, Bell, Settings as SettingsIcon, FileText, Lock, Unlock, Check, XCircle,
   Banknote, Bitcoin, ArrowDownCircle, ArrowUpCircle, AlertTriangle, MessageCircle,
-  Menu,
+  Menu, Receipt, SlidersHorizontal, LogOut, Home, CheckCircle2, Server,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatPrice, reloadInstrumentsFromDB, type InstrumentCategory } from '@/lib/forex-engine';
@@ -73,12 +73,18 @@ const customerStatusLabel = (status: string) =>
 
 interface Props {
   notify: (type: ToastType, message: string) => void;
+  variant?: 'company' | 'super';
+  initialView?: AdminView;
+  onViewChange?: (view: AdminView) => void;
+  onExit?: () => void;
+  onSignOut?: () => void;
 }
 
-type AdminView =
+
+export type AdminView =
   | 'overview' | 'users' | 'messages' | 'portfolio' | 'markets' | 'live-chart'
   | 'customers' | 'operations' | 'deposits' | 'deposit_requests' | 'crypto' | 'withdrawals' | 'notifications'
-  | 'settings' | 'reports' | 'activity' | 'mamba' | 'client-codes';
+  | 'settings' | 'reports' | 'activity' | 'mamba' | 'client-codes' | 'transactions';
 
 interface AdminUser {
   id: string;
@@ -232,10 +238,12 @@ const INSTRUMENT_CATEGORIES: InstrumentCategory[] = ['Forex', 'Crypto', 'Stocks'
 
 const STATUS_OPTIONS: ApprovalStatus[] = ['draft', 'pending', 'approved', 'disabled'];
 
-export default function AdminPanel({ notify }: Props) {
+export default function AdminPanel({ notify, variant = 'company', initialView = 'overview', onViewChange, onExit, onSignOut }: Props) {
+  const isSuper = variant === 'super';
   const { user, profile, loading: authLoading } = useAuth();
   const { rpcWithRetry, requestWithRetry, adminPreflight } = useAdminRpc();
-  const [view, setView] = useState<AdminView>('overview');
+  const [view, setViewState] = useState<AdminView>(initialView);
+  const setView = useCallback((next: AdminView) => { setViewState(next); onViewChange?.(next); }, [onViewChange]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -360,6 +368,10 @@ export default function AdminPanel({ notify }: Props) {
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityFilter, setActivityFilter] = useState('all');
+  const [allTransactions, setAllTransactions] = useState<Array<CustomerTxn & { user_name?: string; user_email?: string | null }>>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [transactionSearch, setTransactionSearch] = useState('');
+  const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -437,6 +449,21 @@ export default function AdminPanel({ notify }: Props) {
     setAdminNotifications((data ?? []) as AdminNotification[]);
   }, [notify, rpcWithRetry]);
 
+  const loadAllTransactions = useCallback(async () => {
+    setTransactionsLoading(true);
+    const { data, error } = await rpcWithRetry<Array<CustomerTxn & { user_name?: string; user_email?: string | null }>>('admin_get_transactions', { p_limit: 200 });
+    setTransactionsLoading(false);
+    if (error) { notify('error', 'Could not load transactions.'); return; }
+    setAllTransactions(data ?? []);
+  }, [notify, rpcWithRetry]);
+
+  const loadApiHealth = useCallback(async () => {
+    try {
+      const response = await fetch('/api/health', { cache: 'no-store', credentials: 'same-origin' });
+      setApiHealthy(response.ok);
+    } catch { setApiHealthy(false); }
+  }, []);
+
   useEffect(() => {
     if (!user?.id || !profile?.is_admin || !adminAccessReady) return;
     const refreshAdminData = async () => {
@@ -455,6 +482,8 @@ export default function AdminPanel({ notify }: Props) {
         loadDepositRequests(),
         loadWithdrawalRequests(),
         loadAdminNotifications(),
+        loadAllTransactions(),
+        loadApiHealth(),
       ]);
     };
     const interval = window.setInterval(refreshAdminData, 12000);
@@ -471,6 +500,8 @@ export default function AdminPanel({ notify }: Props) {
     loadDepositRequests,
     loadWithdrawalRequests,
     loadAdminNotifications,
+    loadAllTransactions,
+    loadApiHealth,
   ]);
 
   const loadAdminSettings = useCallback(async () => {
@@ -518,12 +549,12 @@ export default function AdminPanel({ notify }: Props) {
         loadUsers(), loadStats(), loadConversations(),
         loadCustomers(), loadDepositAccounts(), loadCryptoWallets(),
         loadWithdrawalRequests(), loadDepositRequests(), loadAdminNotifications(), loadAdminSettings(),
-        loadActivityLogs(), loadInstruments(),
+        loadActivityLogs(), loadInstruments(), loadAllTransactions(), loadApiHealth(),
       ]);
     };
     loadAdminData();
     return () => { active = false; };
-  }, [authLoading, user?.id, profile?.is_admin, adminPreflight, loadUsers, loadStats, loadConversations, loadCustomers, loadDepositAccounts, loadCryptoWallets, loadWithdrawalRequests, loadDepositRequests, loadAdminNotifications, loadAdminSettings, loadActivityLogs, loadInstruments]);
+  }, [authLoading, user?.id, profile?.is_admin, adminPreflight, loadUsers, loadStats, loadConversations, loadCustomers, loadDepositAccounts, loadCryptoWallets, loadWithdrawalRequests, loadDepositRequests, loadAdminNotifications, loadAdminSettings, loadActivityLogs, loadInstruments, loadAllTransactions, loadApiHealth]);
 
   // Initialize settings form from settings data
   useEffect(() => {
@@ -1183,7 +1214,27 @@ export default function AdminPanel({ notify }: Props) {
     },
   ];
 
-  const allNavItems = navSections.flatMap(s => s.items);
+  const superNavItems: { id: AdminView; label: string; icon: typeof Shield }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'customers', label: 'Users', icon: Users },
+    { id: 'transactions', label: 'Transactions', icon: Receipt },
+    { id: 'deposit_requests', label: 'Deposits', icon: ArrowDownCircle },
+    { id: 'withdrawals', label: 'Withdrawals', icon: ArrowUpCircle },
+    { id: 'client-codes', label: 'Client Codes', icon: KeyRound },
+    { id: 'mamba', label: 'Mamba Robot', icon: Bot },
+    { id: 'markets', label: 'Markets', icon: BarChart3 },
+    { id: 'messages', label: 'Support', icon: MessageSquare },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'settings', label: 'Feature Controls', icon: SlidersHorizontal },
+    { id: 'activity', label: 'Audit Log', icon: History },
+    { id: 'deposits', label: 'Deposit Accounts', icon: Banknote },
+    { id: 'crypto', label: 'Crypto Wallets', icon: Bitcoin },
+    { id: 'portfolio', label: 'Portfolios', icon: Wallet },
+    { id: 'operations', label: 'Operations', icon: Activity },
+    { id: 'live-chart', label: 'Live Chart', icon: LineChart },
+    { id: 'reports', label: 'Reports', icon: FileText },
+  ];
+  const allNavItems = isSuper ? superNavItems : navSections.flatMap(s => s.items);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -1196,7 +1247,17 @@ export default function AdminPanel({ notify }: Props) {
       u.username?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q);
   });
 
-  const stats = [
+  const totalCustomerBalance = customers.reduce((sum, c) => sum + Number(c.cash_balance ?? 0), 0);
+  const pendingDepositTotal = depositRequests.filter(d => d.status === 'pending').reduce((sum, d) => sum + Number(d.amount ?? 0), 0);
+  const pendingWithdrawalTotal = withdrawalRequests.filter(w => w.status === 'pending').reduce((sum, w) => sum + Number(w.amount ?? 0), 0);
+  const stats = isSuper ? [
+    { icon: Users, label: 'Total Users', value: totalUsers.toLocaleString(), color: 'text-white' },
+    { icon: Wallet, label: 'Customer Balances', value: formatCustomerMoney(totalCustomerBalance), color: 'text-white' },
+    { icon: ArrowDownCircle, label: 'Pending Deposits', value: `${depositRequests.filter(d => d.status === 'pending').length} · ${formatCustomerMoney(pendingDepositTotal)}`, color: 'text-emerald-300' },
+    { icon: ArrowUpCircle, label: 'Pending Withdrawals', value: `${withdrawalRequests.filter(w => w.status === 'pending').length} · ${formatCustomerMoney(pendingWithdrawalTotal)}`, color: 'text-amber-300' },
+    { icon: Receipt, label: 'Transactions Loaded', value: allTransactions.length.toLocaleString(), color: 'text-sky-300' },
+    { icon: MessageSquare, label: 'Unread Support', value: unreadCount.toLocaleString(), color: unreadCount > 0 ? 'text-red-300' : 'text-white/60' },
+  ] : [
     { icon: Users, label: 'Total Users', value: totalUsers.toString(), color: 'text-gold-300' },
     { icon: MessageSquare, label: 'Unread Messages', value: unreadCount.toString(), color: unreadCount > 0 ? 'text-bear' : 'text-ink-soft/50' },
     { icon: Activity, label: 'Active Conversations', value: conversations.length.toString(), color: 'text-bull' },
@@ -1297,8 +1358,11 @@ export default function AdminPanel({ notify }: Props) {
     );
   }
 
+  const adminDisplayName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.username || user?.email?.split('@')[0] || 'Admin';
+
   return (
-    <div className="flex min-h-screen bg-surface">
+    <div className={isSuper ? 'dark super-admin min-h-screen bg-[#070b14] text-white' : 'flex min-h-screen bg-surface'}>
+      {!isSuper && (<>
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-border bg-surface-2">
         <div className="px-5 py-5 border-b border-border flex items-center gap-2">
@@ -1349,9 +1413,47 @@ export default function AdminPanel({ notify }: Props) {
         </div>
       )}
 
+      </>)}
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
+        {isSuper ? (
+          <>
+            <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur">
+              <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+                <button type="button" onClick={() => setView('overview')} className="flex min-w-0 items-center gap-3 text-left">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-2xl font-black italic text-white shadow-lg shadow-red-950/50">T</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-base font-extrabold tracking-wide text-white sm:text-lg">TESLA MAMBA ROBOT</span>
+                    <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-red-300">Super Admin</span>
+                  </span>
+                </button>
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                  <div className="hidden text-right md:block">
+                    <div className="max-w-[220px] truncate text-sm font-bold text-white">{adminDisplayName}</div>
+                    <div className="max-w-[260px] truncate text-xs text-white/55">{user?.email}</div>
+                  </div>
+                  <span className="hidden rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-red-200 sm:inline-flex">Super Admin</span>
+                  {onExit && <button type="button" onClick={onExit} title="Main website" className="rounded-lg border border-white/10 bg-white/5 p-2 text-white/75 hover:bg-white/10 hover:text-white"><Home className="h-4 w-4" /></button>}
+                  {onSignOut && <button type="button" onClick={onSignOut} title="Sign out" className="rounded-lg border border-white/10 bg-white/5 p-2 text-white/75 hover:bg-red-500/20 hover:text-white"><LogOut className="h-4 w-4" /></button>}
+                </div>
+              </div>
+              <nav aria-label="Super admin" className="border-t border-white/5">
+                <div className="mx-auto flex max-w-[1500px] gap-1 overflow-x-auto px-3 py-2 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {superNavItems.map(item => (
+                    <button key={item.id} type="button" onClick={() => setView(item.id)}
+                      className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${view === item.id ? 'bg-red-600 text-white shadow-lg shadow-red-950/40' : 'text-white/65 hover:bg-white/8 hover:text-white'}`}>
+                      <item.icon className="h-4 w-4" />{item.label}
+                      {item.id === 'messages' && unreadCount > 0 && <span className="rounded-full bg-white px-1.5 text-[10px] font-black text-red-700">{unreadCount}</span>}
+                      {item.id === 'deposit_requests' && depositRequests.some(d => d.status === 'pending') && <span className="rounded-full bg-emerald-400 px-1.5 text-[10px] font-black text-emerald-950">{depositRequests.filter(d => d.status === 'pending').length}</span>}
+                      {item.id === 'withdrawals' && withdrawalRequests.some(w => w.status === 'pending') && <span className="rounded-full bg-amber-300 px-1.5 text-[10px] font-black text-amber-950">{withdrawalRequests.filter(w => w.status === 'pending').length}</span>}
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            </header>
+          </>
+        ) : (
+        /* Top bar */
         <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-2 shrink-0 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg text-ink-soft/60">
@@ -1368,15 +1470,31 @@ export default function AdminPanel({ notify }: Props) {
             </div>
           </div>
         </header>
+        )}
 
         {/* Content area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className={isSuper ? 'mx-auto w-full max-w-[1500px] flex-1 p-4 sm:p-6 lg:p-8' : 'flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8'}>
           {/* ===== OVERVIEW ===== */}
           {view === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {isSuper && (
+                <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-red-700 via-red-600 to-orange-500 p-6 text-white shadow-2xl shadow-red-950/30 sm:p-8">
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">TESLA MAMBA ROBOT control centre</p>
+                  <h1 className="mt-2 text-3xl font-black sm:text-4xl">Welcome back, {adminDisplayName}</h1>
+                  <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">Real users, balances, deposits, withdrawals, Mamba Robot, client codes and support — connected to the live TESLA database.</p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {([
+                      ['customers', 'Manage Users'], ['deposit_requests', 'Review Deposits'], ['withdrawals', 'Review Withdrawals'],
+                      ['client-codes', 'Client Codes'], ['mamba', 'Mamba Robot'], ['messages', 'Support'],
+                    ] as [AdminView, string][]).map(([target, label]) => (
+                      <button key={target} type="button" onClick={() => setView(target)} className="rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white hover:text-red-700">{label}</button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <div className={isSuper ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4'}>
                 {stats.map(s => (
-                  <div key={s.label} className="bg-surface-2 rounded-xl border border-border p-4 sm:p-5">
+                  <div key={s.label} className={isSuper ? 'rounded-2xl border border-white/10 bg-[#0d1424] p-4 shadow-lg shadow-black/20 sm:p-5' : 'bg-surface-2 rounded-xl border border-border p-4 sm:p-5'}>
                     <div className="flex items-center gap-2 mb-2 sm:mb-3">
                       <s.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${s.color}`} />
                       <span className="text-xs sm:text-sm font-medium text-ink-soft/50">{s.label}</span>
@@ -1385,6 +1503,51 @@ export default function AdminPanel({ notify }: Props) {
                   </div>
                 ))}
               </div>
+
+              {isSuper && (
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+                  <section className="rounded-2xl border border-white/10 bg-[#0d1424] p-5 xl:col-span-2">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <h3 className="text-base font-extrabold text-white">Latest Transactions</h3>
+                      <button type="button" onClick={() => setView('transactions')} className="text-sm font-bold text-red-300 hover:text-red-200">View all</button>
+                    </div>
+                    {transactionsLoading ? <p className="py-6 text-center text-sm text-white/55">Loading real transactions…</p> : allTransactions.length === 0 ? <p className="py-6 text-center text-sm text-white/55">No transactions in the TESLA database yet.</p> : (
+                      <div className="divide-y divide-white/8">
+                        {allTransactions.slice(0, 8).map(tx => (
+                          <div key={tx.id} className="flex items-center justify-between gap-3 py-3">
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-bold text-white">{tx.user_name || 'User'} · {tx.type}</div>
+                              <div className="truncate text-xs text-white/50">{tx.description || tx.user_email || tx.tx_id || tx.id} · {new Date(tx.created_at).toLocaleString()}</div>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <div className="font-mono text-sm font-bold text-white">{formatCustomerMoney(Number(tx.amount ?? 0), tx.currency || 'USD')}</div>
+                              <div className="text-[11px] font-bold uppercase tracking-wide text-white/45">{tx.status}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                  <section className="rounded-2xl border border-white/10 bg-[#0d1424] p-5">
+                    <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold text-white"><Server className="h-5 w-5 text-red-300" /> System Status</h3>
+                    <div className="space-y-3 text-sm">
+                      {[
+                        ['Admin access', adminAccessReady ? 'Verified' : 'Checking', adminAccessReady],
+                        ['TESLA API', apiHealthy === null ? 'Checking' : apiHealthy ? 'Online' : 'Unavailable', apiHealthy === true],
+                        ['Database data', customers.length || totalUsers ? 'Connected' : 'No users loaded yet', Boolean(customers.length || totalUsers)],
+                        ['Mamba Robot', 'Admin controls connected', true],
+                        ['Client Codes', 'COT · IMF · TAX · APT · NRT · PIN', true],
+                      ].map(([label, value, ok]) => (
+                        <div key={String(label)} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
+                          <span className="font-semibold text-white/70">{label}</span>
+                          <span className={`flex items-center gap-1.5 text-right font-bold ${ok ? 'text-emerald-300' : 'text-amber-300'}`}><CheckCircle2 className="h-4 w-4 shrink-0" />{value}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-4 text-xs leading-5 text-white/45">Counts and money above come from TESLA records only. No Recon users or demo balances were copied.</p>
+                  </section>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="bg-surface-2 rounded-xl border border-border p-5">
@@ -1459,6 +1622,43 @@ export default function AdminPanel({ notify }: Props) {
                     </div>
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {view === 'transactions' && (
+            <div className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-black text-ink">Transactions</h2>
+                  <p className="mt-1 text-sm text-ink-soft/60">Latest {allTransactions.length} real TESLA wallet transactions from the database.</p>
+                </div>
+                <button type="button" onClick={() => void loadAllTransactions()} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Refresh</button>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft/40" />
+                <input value={transactionSearch} onChange={e => setTransactionSearch(e.target.value)} placeholder="Search user, email, type, status, description…" className="w-full rounded-xl border border-border bg-surface-2 py-3 pl-10 pr-4 text-sm text-ink outline-none focus:border-red-400/60" />
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-border bg-surface-2">
+                {transactionsLoading ? <p className="p-8 text-center text-sm text-ink-soft/60">Loading transactions…</p> : (() => {
+                  const q = transactionSearch.trim().toLowerCase();
+                  const rows = allTransactions.filter(tx => !q || [tx.user_name, tx.user_email, tx.type, tx.status, tx.description, tx.tx_id, tx.id].filter(Boolean).join(' ').toLowerCase().includes(q));
+                  return rows.length === 0 ? <p className="p-8 text-center text-sm text-ink-soft/60">No transactions found.</p> : (
+                    <table className="w-full min-w-[820px] text-sm">
+                      <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-soft/50"><th className="px-4 py-3">User</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Amount</th></tr></thead>
+                      <tbody>{rows.map(tx => (
+                        <tr key={tx.id} className="border-b border-border/60 hover:bg-surface-3/60">
+                          <td className="px-4 py-3"><div className="font-bold text-ink">{tx.user_name || 'User'}</div><div className="text-xs text-ink-soft/50">{tx.user_email || tx.tx_id || tx.id}</div></td>
+                          <td className="px-4 py-3 font-semibold text-ink">{tx.type}</td>
+                          <td className="max-w-[280px] truncate px-4 py-3 text-ink-soft/70">{tx.description || '—'}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-ink-soft/70">{new Date(tx.created_at).toLocaleString()}</td>
+                          <td className="px-4 py-3"><span className="rounded-full border border-border px-2 py-1 text-[11px] font-bold uppercase text-ink-soft/80">{tx.status}</span></td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-bold text-ink">{formatCustomerMoney(Number(tx.amount ?? 0), tx.currency || 'USD')}</td>
+                        </tr>))}
+                      </tbody>
+                    </table>
+                  );
+                })()}
               </div>
             </div>
           )}

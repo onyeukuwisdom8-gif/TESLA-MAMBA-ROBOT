@@ -147,3 +147,22 @@ body {
   .print\:bg-white { background: #fff !important; }
   .print\:text-black { color: #000 !important; }
 }
+
+/* TESLA Super Admin always uses the dark Recon-style shell, even if the
+   public website theme is currently light. */
+.super-admin {
+  --surface: 7 11 20;
+  --surface-2: 13 20 36;
+  --surface-3: 18 27 46;
+  --border: 255 255 255;
+  --border-soft: 255 255 255;
+  --ink: 255 255 255;
+  --ink-soft: 255 255 255;
+  --ink-faint: 255 255 255;
+  --scrim: 7 11 20;
+  color-scheme: dark;
+}
+.super-admin .border-border { border-color: rgb(255 255 255 / 0.1); }
+.light .super-admin .text-gold-300,
+.light .super-admin .text-gold-400 { color: #fca5a5; }
+.light .super-admin .hover\:text-gold-300:hover { color: #fecaca; }

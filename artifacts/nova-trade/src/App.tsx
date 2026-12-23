@@ -16,6 +16,7 @@ import CTA from '@/components/CTA';
 import Footer from '@/components/Footer';
 import LiveChat from '@/components/LiveChat';
 import DashboardShell from '@/components/dashboard/DashboardShell';
+import SuperAdminPage from '@/components/admin/SuperAdminPage';
 import { AuthProvider } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { ToastContainer, useToasts } from '@/components/Toast';
@@ -24,16 +25,20 @@ import AuthPreviewForm from '@/components/auth/AuthPreviewForm';
 import type { NavFeaturePage } from '@/components/Navbar';
 import type { FeaturePage } from '@/components/pages/PageShell';
 
-type View = 'landing' | 'dashboard' | 'sign-in' | 'sign-up' | FeaturePage;
+type View = 'landing' | 'dashboard' | 'admin' | 'sign-in' | 'sign-up' | FeaturePage;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const featurePages: FeaturePage[] = ['market', 'platform', 'account', 'about'];
 const legacyFeaturePages: Record<string, FeaturePage> = { markets: 'market', platforms: 'platform', accounts: 'account' };
 
+const isAdminHostname = () => window.location.hostname.toLowerCase().startsWith('admin.');
+
 function viewFromPath(pathname: string): View {
+  if (isAdminHostname() && !pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) return 'admin';
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
   const relativePath = basePath && normalizedPath.startsWith(basePath)
     ? normalizedPath.slice(basePath.length) || '/'
     : normalizedPath;
+  if (relativePath === '/admin' || relativePath.startsWith('/admin/')) return 'admin';
   if (relativePath === '/dashboard' || relativePath.startsWith('/dashboard/')) return 'dashboard';
   if (relativePath === '/sign-in' || relativePath.startsWith('/sign-in/')) return 'sign-in';
   if (relativePath === '/sign-up' || relativePath.startsWith('/sign-up/')) return 'sign-up';
@@ -44,6 +49,7 @@ function viewFromPath(pathname: string): View {
 }
 
 function pathForView(next: View) {
+  if (next === 'admin') return isAdminHostname() ? '/' : `${basePath}/admin`;
   if (next === 'dashboard') return `${basePath}/dashboard`;
   if (next === 'sign-in') return `${basePath}/sign-in`;
   if (next === 'sign-up') return `${basePath}/sign-up`;
@@ -53,7 +59,7 @@ function pathForView(next: View) {
 
 function AppContent() {
   const { toasts, addToast, closeToast } = useToasts();
-  const { isLoaded, isSignedIn, user, profile, profileError, refreshProfile } = useAuth();
+  const { isLoaded, isSignedIn, user, profile, profileError, refreshProfile, signOut } = useAuth();
   const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
   const [signedInPublicLanding, setSignedInPublicLanding] = useState(false);
   // Splash shows on every fresh landing load and every refresh (no once-per-session gate).
@@ -82,8 +88,11 @@ function AppContent() {
   useEffect(() => {
     if (!isLoaded) return;
     if (isSignedIn && !signedInPublicLanding && (view === 'landing' || view === 'sign-in' || view === 'sign-up')) {
-      setView('dashboard');
-      window.history.replaceState({}, '', pathForView('dashboard'));
+      const intendedAdmin = sessionStorage.getItem('tesla-intended-admin') === '1' || isAdminHostname();
+      if (intendedAdmin) sessionStorage.removeItem('tesla-intended-admin');
+      const target = intendedAdmin ? 'admin' : 'dashboard';
+      setView(target);
+      window.history.replaceState({}, '', pathForView(target));
     }
     if (!isSignedIn && view === 'dashboard') {
       setView('landing');
@@ -127,6 +136,40 @@ function AppContent() {
           <button type="button" onClick={() => navigate('landing')} className="mt-5 rounded-lg bg-gold-300 px-4 py-2 text-sm font-bold text-navy-950">Back to home</button>
         </div>
       </div>
+    );
+  }
+  if (view === 'admin') {
+    const adminGate = (title: string, message: string, action?: { label: string; onClick: () => void }) => (
+      <div className="dark flex min-h-screen items-center justify-center bg-[#070b14] px-4 py-10 text-white">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1424] p-7 text-center shadow-2xl">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-3xl font-black italic">T</div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-300">TESLA MAMBA ROBOT</p>
+          <h1 className="mt-2 text-2xl font-black">{title}</h1>
+          <p className="mt-2 text-sm leading-6 text-white/60">{message}</p>
+          {action && <button type="button" onClick={action.onClick} className="mt-5 w-full rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-500">{action.label}</button>}
+          <button type="button" onClick={() => navigate('landing')} className="mt-3 w-full rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white/80 hover:bg-white/5">Back to main website</button>
+        </div>
+      </div>
+    );
+    if (isPreviewMode) return adminGate('Super Admin preview', 'Sign-in setup is needed before the connected Super Admin can open. No account is signed in.');
+    if (!isSignedIn) return adminGate('Super Admin login', 'Sign in with the TESLA admin account to open the connected Super Admin.', {
+      label: 'Login to Super Admin',
+      onClick: () => { sessionStorage.setItem('tesla-intended-admin', '1'); navigate('sign-in'); },
+    });
+    if (profileError && !profile.id) return adminGate('Account unavailable', profileError, { label: 'Try again', onClick: () => void refreshProfile() });
+    if (!profile.id) return adminGate('Loading Super Admin', 'Loading your secure TESLA profile…');
+    if (!profile.is_admin) return adminGate('Access denied', 'This TESLA account is not an admin. Super Admin is for the company admin account only.', {
+      label: 'Open my dashboard', onClick: () => navigate('dashboard'),
+    });
+    return (
+      <>
+        <SuperAdminPage
+          notify={addToast}
+          onExit={() => navigate('landing')}
+          onSignOut={() => { void signOut().then(() => navigate('landing')); }}
+        />
+        <ToastContainer toasts={toasts} onClose={closeToast} />
+      </>
     );
   }
   if (view === 'dashboard') {

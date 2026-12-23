@@ -2006,6 +2006,25 @@ nova.post("/rpc/:name", async (req, res) => {
     if (name === "admin_get_all_instruments") { const rows = await db.select().from(schema.marketInstruments); res.json({ data: rows.map((x) => output(x as any)) }); return; }
     if (name === "admin_get_deposit_requests") { const rows = await db.select().from(schema.depositRequests); res.json({ data: rows.map((x) => output(x as any)) }); return; }
     if (name === "admin_get_user_transactions") { const rows = await db.select().from(schema.walletTransactions).where(eq(schema.walletTransactions.userId, String(args.p_user_id))).orderBy(desc(schema.walletTransactions.createdAt)); res.json({ data: rows.map((x) => ({ ...output(x as any), direction: (x.metadata as any)?.direction, balance_after: Number((x.metadata as any)?.balanceAfter ?? 0) })) }); return; }
+    if (name === "admin_get_transactions") {
+      const limit = Math.min(Math.max(Number(args.p_limit ?? 200) || 200, 1), 500);
+      const [rows, profileRows] = await Promise.all([
+        db.select().from(schema.walletTransactions).orderBy(desc(schema.walletTransactions.createdAt)).limit(limit),
+        db.select().from(schema.profiles),
+      ]);
+      const profilesById = new Map(profileRows.map((profile) => [profile.id, profile]));
+      res.json({ data: rows.map((x) => {
+        const profile = x.userId ? profilesById.get(x.userId) : undefined;
+        return {
+          ...output(x as any),
+          amount: Number(x.amount ?? 0),
+          direction: (x.metadata as any)?.direction ?? null,
+          balance_after: (x.metadata as any)?.balanceAfter == null ? null : Number((x.metadata as any).balanceAfter),
+          user_name: profile ? [profile.firstName, profile.lastName].filter(Boolean).join(" ") || profile.username || profile.email || "User" : "Unknown user",
+          user_email: profile?.email ?? null,
+        };
+      }) }); return;
+    }
     if (name === "admin_get_user_notifications") { const rows = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, String(args.p_user_id))).orderBy(desc(schema.notifications.createdAt)); res.json({ data: rows.map((x) => ({ ...output(x as any), body: x.message })) }); return; }
     if (name === "admin_get_activity_logs") { const rows = await db.select().from(schema.activityLogs).orderBy(desc(schema.activityLogs.createdAt)).limit(Number(args.p_limit ?? 200)); res.json({ data: rows.map((x) => output(x as any)) }); return; }
     if (name === "admin_get_balance_adjustments") { const rows = await db.select().from(schema.balanceAdjustments).where(eq(schema.balanceAdjustments.userId, String(args.p_user_id))).orderBy(desc(schema.balanceAdjustments.createdAt)); res.json({ data: rows.map((x) => { const amount = Number(x.amount ?? 0), after = Number(x.balanceAfter ?? 0); return { ...output(x as any), amount, previous_balance: after - amount, new_balance: after }; }) }); return; }
