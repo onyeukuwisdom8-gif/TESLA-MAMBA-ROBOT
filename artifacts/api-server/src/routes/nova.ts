@@ -896,21 +896,42 @@ nova.post("/registration/status", async (req, res) => {
   });
 });
 
-nova.use(async (req, _res, next) => {
-  const a = await auth(req);
-  if (a.databaseUnavailable) { next(); return; }
-  if (a.userId) {
-    const c = a.claims ?? {};
-    const identityId = a.clerkUserId ?? a.userId;
-    let details = { email: c.email ?? c.email_address ?? a.profileEmail, firstName: c.first_name ?? c.firstName, lastName: c.last_name ?? c.lastName };
-    if (!details.email) {
-      const clerkUser = await clerkClient.users.getUser(identityId);
-      const primaryEmail = clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress;
-      details = { email: primaryEmail, firstName: clerkUser.firstName ?? undefined, lastName: clerkUser.lastName ?? undefined };
+nova.use(async (req, res, next) => {
+  try {
+    const a = await auth(req);
+    if (a.databaseUnavailable) { next(); return; }
+    if (a.userId) {
+      const c = a.claims ?? {};
+      const identityId = a.clerkUserId ?? a.userId;
+      let details = { email: c.email ?? c.email_address ?? a.profileEmail, firstName: c.first_name ?? c.firstName, lastName: c.last_name ?? c.lastName };
+      if (!details.email) {
+        const clerkUser = await clerkClient.users.getUser(identityId);
+        const primaryEmail = clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress;
+        details = { email: primaryEmail, firstName: clerkUser.firstName ?? undefined, lastName: clerkUser.lastName ?? undefined };
+      }
+      await jit(identityId, details);
     }
-    await jit(identityId, details);
+    next();
+  } catch (error) {
+    if (res.headersSent) return;
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    const errorCode = typeof (error as { code?: unknown })?.code === "string"
+      ? (error as { code: string }).code
+      : undefined;
+    req.log.error({ errorName, errorCode, path: req.path }, "Profile provisioning failed");
+    if (isDatabaseFailure(error)) {
+      respondDatabaseUnavailable(res);
+      return;
+    }
+    if (error instanceof NovaRpcError) {
+      res.status(error.statusCode).json({ error: error.message, code: "PROFILE_PROVISIONING_FAILED" });
+      return;
+    }
+    res.status(500).json({
+      error: "Unable to load your account profile. Please try again.",
+      code: "PROFILE_PROVISIONING_FAILED",
+    });
   }
-  next();
 });
 
 nova.get("/me", async (req, res) => {

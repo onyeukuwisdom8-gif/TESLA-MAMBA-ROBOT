@@ -5,9 +5,22 @@
   "buildCommand": "pnpm run build:vercel",
   "outputDirectory": "artifacts/nova-trade/dist/public",
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api",
+      "destination": "/api/index?__tesla_api_path="
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__tesla_api_path=:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ],
   "functions": {
-    "api/[...path].mjs": { "maxDuration": 60 }
+    "api/index.mjs": {
+      "maxDuration": 60
+    }
   }
 }
