@@ -49,7 +49,10 @@ function ThemedClerk({ children }: { children: ReactNode }) {
         },
         elements: {
           cardBox: dark ? 'bg-[#0d1320] rounded-2xl shadow-xl border border-slate-700' : 'bg-white rounded-2xl shadow-xl border border-slate-200',
-          formButtonPrimary: 'bg-[#c89b3c] hover:bg-[#b58a32] text-slate-950',
+          formButtonPrimary: 'bg-[#c89b3c] hover:bg-[#b58a32] text-slate-950 rounded-full',
+          socialButtonsBlockButton: 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 rounded-full',
+          socialButtonsBlockButtonText: 'text-slate-800 font-medium',
+          formFieldInput: 'rounded-full',
           footerActionLink: 'text-[#9b7628] hover:text-[#755a1e]',
         },
       }}

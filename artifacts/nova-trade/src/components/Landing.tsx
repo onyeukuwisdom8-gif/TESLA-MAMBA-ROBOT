@@ -225,7 +225,7 @@ export default function Landing({ onStart, onNavigate }: { onStart: () => void; 
     <section className="w"><div className="wrap">
       <h2 className="rv">Power of MT5,<br/>with the Mamba Robot</h2>
       <p className="rv d1">The world's favourite trading platform meets your robot: forex, stocks, commodities, crypto and indices — traded for anyone, anytime.</p>
-      <button className="learn rv d1" onClick={onStart}>Explore MT5 &nbsp;›</button>
+      <button className="learn rv d1" onClick={()=>onNavigate('platform')}>Explore MT5 &nbsp;›</button>
       <div className="feat">
         {[['Multiple assets','Forex, gold, crypto, stocks and indices in one account.'],['Tight spreads','Fair prices on every robot trade.'],['Swap-free options','Hold positions overnight while the robot works.']].map(([t,d])=>(
           <div className="fcard rv" key={t}><b>{t}</b><p>{d}</p></div>))}

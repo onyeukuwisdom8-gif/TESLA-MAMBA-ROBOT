@@ -504,16 +504,16 @@ export function AuthMediaPage({ kind, children, ...props }: FeatureProps & { kin
   const sections = AUTH_SECTIONS[kind];
   return (
     <PageShell page={kind} {...props}>
-      <section className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-16">
+      <section className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-14">
+        <div className="rounded-[28px] border border-border bg-surface-2 p-5 shadow-2xl sm:p-8">{children}</div>
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.22em] text-gold-300">{signup ? 'Sign up' : 'Login'}</p>
-          <h1 className="mt-3 text-4xl font-black leading-tight text-ink sm:text-6xl">{signup ? 'Create your Mamba account' : 'Welcome back'}</h1>
+          <h2 className="mt-3 text-4xl font-black leading-tight text-ink sm:text-5xl">{signup ? 'Anyone. Anytime. While you sleep.' : 'Back to your robot'}</h2>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft/75">{signup
             ? 'Join TESLA MAMBA ROBOT — trading help for anyone, anytime, while you sleep. Create the account here, then explore the full guide below before you fund anything.'
             : 'Login to check your Mamba Robot, markets and account. Your dashboard, history and controls are waiting — and the guide below explains every part.'}</p>
           <button type="button" onClick={() => scrollToId(sections[0].id)} className="mt-6 rounded-full border border-border bg-surface-2 px-7 py-3.5 font-bold text-ink">Explore this page</button>
         </div>
-        <div className="rounded-[28px] border border-border bg-surface-2 p-5 shadow-2xl sm:p-8">{children}</div>
         <div className="overflow-hidden rounded-[28px] border border-border bg-surface-2 shadow-2xl lg:col-span-2">
           <video className="aspect-video w-full object-cover" src={`/pages/${slug}-video.mp4`} poster={`/pages/${slug}-poster.webp`} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${signup ? 'Sign up' : 'Login'} video`} />
         </div>

@@ -20,6 +20,7 @@ import { AuthProvider } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { ToastContainer, useToasts } from '@/components/Toast';
 import { FeaturePageView, AuthMediaPage } from '@/components/pages/FeaturePages';
+import AuthPreviewForm from '@/components/auth/AuthPreviewForm';
 import type { NavFeaturePage } from '@/components/Navbar';
 import type { FeaturePage } from '@/components/pages/PageShell';
 
@@ -74,6 +75,8 @@ function AppContent() {
     window.history.pushState({}, '', pathForView(next));
   };
   const launchDashboard = () => navigate(isSignedIn ? 'dashboard' : 'sign-in');
+  // Trade now / Start Trading: signed-out visitors create an account first.
+  const startTrading = () => navigate(isSignedIn ? 'dashboard' : 'sign-up');
   const navigateToPage = (page: NavFeaturePage) => navigate(page);
 
   useEffect(() => {
@@ -107,17 +110,13 @@ function AppContent() {
 
   if (view === 'sign-in' || view === 'sign-up') {
     const authCard = isPreviewMode ? (
-      <div className="text-center">
-        <h2 className="text-xl font-bold text-ink">Preview only</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft/70">Sign-in setup needed before accounts and dashboard can open. Public pages are open for preview. No account is signed in and no fake account will be created.</p>
-        <button type="button" onClick={() => navigate(view === 'sign-in' ? 'sign-up' : 'sign-in')} className="mt-5 rounded-full bg-[#e11d48] px-6 py-3 text-sm font-bold text-white">{view === 'sign-in' ? 'Sign up' : 'Login'}</button>
-      </div>
+      <AuthPreviewForm kind={view} onSwitch={() => navigate(view === 'sign-in' ? 'sign-up' : 'sign-in')} />
     ) : view === 'sign-in' ? (
       <div className="flex justify-center"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>
     ) : (
       <div className="flex justify-center"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>
     );
-    return <><AuthMediaPage kind={view} {...pageProps}>{authCard}</AuthMediaPage><ToastContainer toasts={toasts} onClose={closeToast} /><LiveChat /></>;
+    return <><AuthMediaPage kind={view} {...pageProps}>{authCard}</AuthMediaPage><ToastContainer toasts={toasts} onClose={closeToast} /></>;
   }
   if (isPreviewMode && view === 'dashboard') {
     return (
@@ -143,7 +142,7 @@ function AppContent() {
         onNavigatePage={navigateToPage}
       />
       {showSplash && <Splash onDone={finishSplash} />}
-      <main><Landing onStart={launchDashboard} onNavigate={navigateToPage} /></main>
+      <main><Landing onStart={startTrading} onNavigate={navigateToPage} /></main>
       <ToastContainer toasts={toasts} onClose={closeToast} />
       <LiveChat />
     </div>
