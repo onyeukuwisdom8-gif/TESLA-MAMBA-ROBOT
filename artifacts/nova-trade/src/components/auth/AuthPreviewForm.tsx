@@ -54,7 +54,7 @@ export default function AuthPreviewForm({ kind, onSwitch }: Props) {
   return (
     <div className="mx-auto w-full max-w-md">
       <h1 className="text-center text-[26px] font-semibold leading-tight text-ink sm:text-3xl">
-        {signup ? 'Create your TESLA MAMBA ROBOT account' : 'Welcome back to TESLA MAMBA ROBOT'}
+        {signup ? 'Create your Coinmarket Cap account' : 'Welcome back to Coinmarket Cap'}
       </h1>
       <p className="mt-2 text-center text-base text-ink-soft/75">
         {signup ? 'Start your secure trading journey' : 'Sign in to access your secure account'}

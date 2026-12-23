@@ -91,13 +91,13 @@ function AccountReviewPanel({ displayName }: { displayName: string }) {
           Welcome, {displayName}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-soft/65">
-          Your email is verified and your TESLA MAMBA ROBOT account has been created. The company must approve your account before financial features are enabled.
+          Your email is verified and your Coinmarket Cap account has been created. The company must approve your account before financial features are enabled.
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-surface/60 p-4">
             <UserCheck className="h-5 w-5 text-bull" />
             <p className="mt-3 text-sm font-semibold text-ink">Identity received</p>
-            <p className="mt-1 text-xs leading-5 text-ink-soft/55">Your verified Clerk sign-in is connected to your TESLA MAMBA ROBOT profile.</p>
+            <p className="mt-1 text-xs leading-5 text-ink-soft/55">Your verified Clerk sign-in is connected to your Coinmarket Cap profile.</p>
           </div>
           <div className="rounded-xl border border-border bg-surface/60 p-4">
             <Clock3 className="h-5 w-5 text-gold-300" />
@@ -418,7 +418,7 @@ export default function DashboardShell({ onExit, notify }: Props) {
           {tab === 'live-chart' && (
             <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-center">
               <div className="text-xs sm:text-sm font-bold whitespace-nowrap" style={{ color: c.text }}>
-                TESLA MAMBA ROBOT
+                Coinmarket Cap
               </div>
             </div>
           )}

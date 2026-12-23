@@ -31,9 +31,9 @@ export default function Navbar({ onHome, onLaunchDashboard, onOpenLogin, onOpenS
   return (
     <nav className="bg-surface border-b border-border sticky top-0 z-50">
       <div className="px-4 sm:px-6"><div className="relative flex items-center justify-between h-16 sm:h-20">
-        <button type="button" onClick={() => go(onHome)} className="flex items-center gap-2 min-w-0" aria-label="CoinMarketCap home">
+        <button type="button" onClick={() => go(onHome)} className="flex items-center gap-2 min-w-0" aria-label="Coinmarket Cap home">
           <span className="flex h-7 w-7 sm:h-8 sm:w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#3861fb]" aria-hidden="true"><svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5 9 11l3.2 3L19.5 6.5" /><path d="M15.8 6.5h3.7v3.7" /></svg></span>
-          <span className="whitespace-nowrap text-[17px] sm:text-[19px] font-bold leading-none tracking-[-0.02em] text-ink">CoinMarketCap</span>
+          <span className="whitespace-nowrap text-[17px] sm:text-[19px] font-bold leading-none tracking-[-0.02em] text-ink">Coinmarket Cap</span>
         </button>
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
           <button type="button" onClick={toggleTheme} className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-ink-soft/80 hover:text-gold-300 hover:border-gold-500/40 transition-colors" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>

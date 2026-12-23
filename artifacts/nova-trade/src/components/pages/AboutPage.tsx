@@ -51,7 +51,7 @@ export default function AboutPage(props: Props) {
               trading <span className="gradient-text-gold">accessible</span>
             </h1>
             <p className="text-lg text-white/80 leading-relaxed max-w-lg drop-shadow">
-              TESLA MAMBA ROBOT was founded on a simple belief: every trader deserves the same speed, tools, and execution quality as the world's largest institutions.
+              Coinmarket Cap was founded on a simple belief: every trader deserves the same speed, tools, and execution quality as the world's largest institutions.
             </p>
           </div>
         </div>
@@ -155,7 +155,7 @@ export default function AboutPage(props: Props) {
                 <Mail className="w-6 h-6 text-gold-300" />
               </div>
               <h3 className="text-sm font-semibold text-ink mb-1">Email</h3>
-              <p className="text-sm text-ink-soft/60">support@teslamambarobot.example</p>
+              <p className="text-sm text-ink-soft/60">support@coinmarketcap.example</p>
               <p className="text-xs text-ink-soft/40 mt-1">24/5 response</p>
             </div>
             <div className="bg-surface-3 rounded-2xl border border-border p-6 text-center card-hover">
@@ -178,7 +178,7 @@ export default function AboutPage(props: Props) {
         </div>
       </section>
 
-      <PageCTA onSignUp={props.onOpenSignUp} title="Join TESLA MAMBA ROBOT" />
+      <PageCTA onSignUp={props.onOpenSignUp} title="Join Coinmarket Cap" />
     </PageShell>
   );
 }

@@ -1371,7 +1371,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
           </div>
           <div>
             <div className="text-sm font-bold text-ink">Company Panel</div>
-            <div className="text-xs text-ink-soft/50">TESLA MAMBA ROBOT</div>
+            <div className="text-xs text-ink-soft/50">Coinmarket Cap</div>
           </div>
         </div>
         <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
@@ -1396,7 +1396,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                 </div>
                 <div>
                   <div className="text-sm font-bold text-ink">Company Panel</div>
-                  <div className="text-xs text-ink-soft/50">TESLA MAMBA ROBOT</div>
+                  <div className="text-xs text-ink-soft/50">Coinmarket Cap</div>
                 </div>
               </div>
               <button onClick={() => setSidebarOpen(false)} className="p-1 text-ink-soft/40"><X className="w-5 h-5" /></button>
@@ -1421,9 +1421,9 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
             <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/95 backdrop-blur">
               <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
                 <button type="button" onClick={() => setView('overview')} className="flex min-w-0 items-center gap-3 text-left">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-2xl font-black italic text-white shadow-lg shadow-red-950/50">T</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-red-600 to-orange-500 text-2xl font-black italic text-white shadow-lg shadow-red-950/50">C</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-base font-extrabold tracking-wide text-white sm:text-lg">TESLA MAMBA ROBOT</span>
+                    <span className="block truncate text-base font-extrabold tracking-wide text-white sm:text-lg">Coinmarket Cap</span>
                     <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-red-300">Super Admin</span>
                   </span>
                 </button>
@@ -1479,9 +1479,9 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
             <div className="space-y-6">
               {isSuper && (
                 <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-red-700 via-red-600 to-orange-500 p-6 text-white shadow-2xl shadow-red-950/30 sm:p-8">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">TESLA MAMBA ROBOT control centre</p>
+                  <p className="text-xs font-bold tracking-[0.08em] text-white/75">Coinmarket Cap control centre</p>
                   <h1 className="mt-2 text-3xl font-black sm:text-4xl">Welcome back, {adminDisplayName}</h1>
-                  <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">Real users, balances, deposits, withdrawals, Mamba Robot, client codes and support — connected to the live TESLA database.</p>
+                  <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">Real users, balances, deposits, withdrawals, Mamba Robot, client codes and support — connected to the live Coinmarket Cap database.</p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {([
                       ['customers', 'Manage Users'], ['deposit_requests', 'Review Deposits'], ['withdrawals', 'Review Withdrawals'],
@@ -1511,7 +1511,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                       <h3 className="text-base font-extrabold text-white">Latest Transactions</h3>
                       <button type="button" onClick={() => setView('transactions')} className="text-sm font-bold text-red-300 hover:text-red-200">View all</button>
                     </div>
-                    {transactionsLoading ? <p className="py-6 text-center text-sm text-white/55">Loading real transactions…</p> : allTransactions.length === 0 ? <p className="py-6 text-center text-sm text-white/55">No transactions in the TESLA database yet.</p> : (
+                    {transactionsLoading ? <p className="py-6 text-center text-sm text-white/55">Loading real transactions…</p> : allTransactions.length === 0 ? <p className="py-6 text-center text-sm text-white/55">No transactions in the Coinmarket Cap database yet.</p> : (
                       <div className="divide-y divide-white/8">
                         {allTransactions.slice(0, 8).map(tx => (
                           <div key={tx.id} className="flex items-center justify-between gap-3 py-3">
@@ -1533,7 +1533,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                     <div className="space-y-3 text-sm">
                       {[
                         ['Admin access', adminAccessReady ? 'Verified' : 'Checking', adminAccessReady],
-                        ['TESLA API', apiHealthy === null ? 'Checking' : apiHealthy ? 'Online' : 'Unavailable', apiHealthy === true],
+                        ['Coinmarket Cap API', apiHealthy === null ? 'Checking' : apiHealthy ? 'Online' : 'Unavailable', apiHealthy === true],
                         ['Database data', customers.length || totalUsers ? 'Connected' : 'No users loaded yet', Boolean(customers.length || totalUsers)],
                         ['Mamba Robot', 'Admin controls connected', true],
                         ['Client Codes', 'COT · IMF · TAX · APT · NRT · PIN', true],
@@ -1544,7 +1544,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                         </div>
                       ))}
                     </div>
-                    <p className="mt-4 text-xs leading-5 text-white/45">Counts and money above come from TESLA records only. No Recon users or demo balances were copied.</p>
+                    <p className="mt-4 text-xs leading-5 text-white/45">Counts and money above come from Coinmarket Cap records only. No Recon users or demo balances were copied.</p>
                   </section>
                 </div>
               )}
@@ -1631,7 +1631,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 className="text-2xl font-black text-ink">Transactions</h2>
-                  <p className="mt-1 text-sm text-ink-soft/60">Latest {allTransactions.length} real TESLA wallet transactions from the database.</p>
+                  <p className="mt-1 text-sm text-ink-soft/60">Latest {allTransactions.length} real Coinmarket Cap wallet transactions from the database.</p>
                 </div>
                 <button type="button" onClick={() => void loadAllTransactions()} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Refresh</button>
               </div>
@@ -2948,7 +2948,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Display Name</label>
                     <input type="text" value={settingsForm.whatsapp_display_name} onChange={e => setSettingsForm({ ...settingsForm, whatsapp_display_name: e.target.value })}
-                      placeholder="TESLA MAMBA ROBOT Support"
+                      placeholder="Coinmarket Cap Support"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                 </div>
@@ -2963,13 +2963,13 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Telegram Username</label>
                     <input type="text" value={settingsForm.telegram_username} onChange={e => setSettingsForm({ ...settingsForm, telegram_username: e.target.value })}
-                      placeholder="@TeslaMambaRobot"
+                      placeholder="@CoinmarketCap"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-ink-soft/70 mb-1">Display Name</label>
                     <input type="text" value={settingsForm.telegram_display_name} onChange={e => setSettingsForm({ ...settingsForm, telegram_display_name: e.target.value })}
-                      placeholder="TESLA MAMBA ROBOT Official"
+                      placeholder="Coinmarket Cap Official"
                       className="w-full bg-surface-3 border border-border rounded-lg px-3 py-2 text-sm text-ink" />
                   </div>
                 </div>

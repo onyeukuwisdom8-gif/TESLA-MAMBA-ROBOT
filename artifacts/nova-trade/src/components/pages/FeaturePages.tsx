@@ -192,13 +192,13 @@ const DATA: Record<FeaturePage, PageData> = {
     ],
   },
   about: {
-    id: 'about', eyebrow: 'About', title: 'About TESLA MAMBA ROBOT',
+    id: 'about', eyebrow: 'About', title: 'About Coinmarket Cap',
     intro: 'Built so trading help can reach anyone, anytime — even while you sleep. Read our story, our values, and how human control and robot discipline work together.',
     poster: '/pages/about-poster.webp', video: '/pages/about-video.mp4', image: '/pages/about-image.webp', imageAlt: 'Global trading network',
-    ctaTitle: 'Anyone. Anytime. While you Sleep.', ctaText: 'Join TESLA MAMBA ROBOT and let disciplined robot watching support your busy life — with your hand always on the controls.',
+    ctaTitle: 'Anyone. Anytime. While you Sleep.', ctaText: 'Join Coinmarket Cap and let disciplined robot watching support your busy life — with your hand always on the controls.',
     sections: [
       { id: 'story', label: 'Story', heading: 'Why we built the Mamba Robot', intro: 'Markets do not wait for anybody. Prices move during work, during travel, during family time and during sleep. People with busy lives were locked out — not by lack of intelligence, but by lack of hours.',
-        paragraphs: ['TESLA MAMBA ROBOT was built to close that gap. The robot watches forex, crypto, gold, stocks and indices with patience no human can keep all night. The human keeps the decisions that matter: which markets, how much risk, when to pause, when to stop.', 'The mamba is fast, focused and disciplined. That is the spirit of the product: quick eyes on the market, calm rules on the account, and honest records for the owner. Speed without discipline is gambling. Discipline without watching is missing the move. We built for both.'] },
+        paragraphs: ['Coinmarket Cap was built to close that gap. The robot watches forex, crypto, gold, stocks and indices with patience no human can keep all night. The human keeps the decisions that matter: which markets, how much risk, when to pause, when to stop.', 'The mamba is fast, focused and disciplined. That is the spirit of the product: quick eyes on the market, calm rules on the account, and honest records for the owner. Speed without discipline is gambling. Discipline without watching is missing the move. We built for both.'] },
       { id: 'mission', label: 'Mission', heading: 'Mission and vision', intro: 'Our mission is simple: make robot trading understandable, reachable and honest for everyday people, starting with the phone in their pocket.',
         items: [
           { title: 'Mission', text: 'Give anyone a disciplined market watcher, clear account records and plain-language education, anytime they need it.' },
@@ -234,7 +234,7 @@ const DATA: Record<FeaturePage, PageData> = {
           { title: 'If something looks wrong', text: 'Screenshot it, note the time, and contact support from your account. Never share passwords or codes while asking.' },
         ] },
       { id: 'faq', label: 'FAQ', heading: 'About questions, answered simply', faq: [
-          { title: 'Is TESLA MAMBA ROBOT part of Tesla the car company?', text: 'No. TESLA MAMBA ROBOT is a trading robot brand. It is not the car company and does not claim its name, logo or endorsement.' },
+          { title: 'What is Coinmarket Cap?', text: 'Coinmarket Cap is the trading platform brand on this website, built around clear records, owner control and the Mamba Robot product.' },
           { title: 'Do you guarantee profit?', text: 'No, and you should run from anyone who does. Markets are uncertain. We provide watching, rules, records and education — outcomes still carry risk.' },
           { title: 'Who controls my money?', text: 'You do. Deposits, withdrawals, robot settings and the pause button are in your dashboard. Keep your login and codes private so control stays yours.' },
           { title: 'What is coming next?', text: 'We keep improving education, platform tools and market coverage step by step. We announce features when they are ready, not before, and we do not promise dates we cannot keep.' },

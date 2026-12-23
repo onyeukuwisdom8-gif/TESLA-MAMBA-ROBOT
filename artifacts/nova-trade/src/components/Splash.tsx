@@ -3,7 +3,7 @@ import Logo from '@/components/SheTradeLogoSVG';
 
 /**
  * Professional splash: orbit rings, then
- * Bitcoin -> Ethereum -> Solana -> Tron -> USDC -> TESLA MAMBA ROBOT,
+ * Bitcoin -> Ethereum -> Solana -> Tron -> USDC -> Coinmarket Cap,
  * fading into the landing. Shows on every load/refresh (gating lives in App).
  * Original coin artwork drawn with CSS/SVG shapes and symbols.
  */
@@ -88,7 +88,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   const fading = phase > COINS.length;
 
   return (
-    <div className={`tmr-splash ${fading ? 'tmr-splash-out' : ''}`} role="dialog" aria-label="TESLA MAMBA ROBOT loading">
+    <div className={`tmr-splash ${fading ? 'tmr-splash-out' : ''}`} role="dialog" aria-label="Coinmarket Cap loading">
       <style>{`
         .tmr-splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 42%,#12233d 0%,#070b16 45%,#02040a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .45s ease,transform .45s ease;font-family:Arial,Helvetica,sans-serif}
         .tmr-splash-out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -165,7 +165,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
       </div>
       <div className="tmr-name">
         {coin && <div key={coin.id} className="tmr-label">{coin.label}</div>}
-        {!coin && (<><div className="tmr-brand">TESLA MAMBA <span>ROBOT</span></div><div className="tmr-sub">TRADE THE FUTURE</div></>)}
+        {!coin && (<><div className="tmr-brand">Coinmarket <span>Cap</span></div><div className="tmr-sub">TRADE THE FUTURE</div></>)}
       </div>
       <div className="tmr-bar"><i /></div>
     </div>

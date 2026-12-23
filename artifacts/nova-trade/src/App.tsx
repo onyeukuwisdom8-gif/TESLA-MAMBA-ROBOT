@@ -142,8 +142,8 @@ function AppContent() {
     const adminGate = (title: string, message: string, action?: { label: string; onClick: () => void }) => (
       <div className="dark flex min-h-screen items-center justify-center bg-[#070b14] px-4 py-10 text-white">
         <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1424] p-7 text-center shadow-2xl">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-3xl font-black italic">T</div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-300">TESLA MAMBA ROBOT</p>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-3xl font-black italic">C</div>
+          <p className="text-xs font-bold tracking-[0.08em] text-red-300">Coinmarket Cap</p>
           <h1 className="mt-2 text-2xl font-black">{title}</h1>
           <p className="mt-2 text-sm leading-6 text-white/60">{message}</p>
           {action && <button type="button" onClick={action.onClick} className="mt-5 w-full rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-500">{action.label}</button>}
@@ -152,13 +152,13 @@ function AppContent() {
       </div>
     );
     if (isPreviewMode) return adminGate('Super Admin preview', 'Sign-in setup is needed before the connected Super Admin can open. No account is signed in.');
-    if (!isSignedIn) return adminGate('Super Admin login', 'Sign in with the TESLA admin account to open the connected Super Admin.', {
+    if (!isSignedIn) return adminGate('Super Admin login', 'Sign in with the Coinmarket Cap admin account to open the connected Super Admin.', {
       label: 'Login to Super Admin',
       onClick: () => { sessionStorage.setItem('tesla-intended-admin', '1'); navigate('sign-in'); },
     });
     if (profileError && !profile.id) return adminGate('Account unavailable', profileError, { label: 'Try again', onClick: () => void refreshProfile() });
-    if (!profile.id) return adminGate('Loading Super Admin', 'Loading your secure TESLA profile…');
-    if (!profile.is_admin) return adminGate('Access denied', 'This TESLA account is not an admin. Super Admin is for the company admin account only.', {
+    if (!profile.id) return adminGate('Loading Super Admin', 'Loading your secure Coinmarket Cap profile…');
+    if (!profile.is_admin) return adminGate('Access denied', 'This Coinmarket Cap account is not an admin. Super Admin is for the company admin account only.', {
       label: 'Open my dashboard', onClick: () => navigate('dashboard'),
     });
     return (

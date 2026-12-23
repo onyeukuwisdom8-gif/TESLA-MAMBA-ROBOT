@@ -35,7 +35,7 @@ export default function LiveChat() {
         {
           id: ++msgId,
           sender: 'agent',
-          text: "Welcome to TESLA MAMBA ROBOT. Live chat is not available right now. Please use the contact form or email support@teslamambarobot.example and our team will get back to you.",
+          text: "Welcome to Coinmarket Cap. Live chat is not available right now. Please use the contact form or email support@coinmarketcap.example and our team will get back to you.",
           time: nowTime(),
         },
       ]);
@@ -62,7 +62,7 @@ export default function LiveChat() {
       setTyping(false);
       setMessages((prev) => [
         ...prev,
-        { id: ++msgId, sender: 'agent', text: "Live chat is not available. Please email support@teslamambarobot.example or use the contact form and our team will respond as soon as possible.", time: nowTime() },
+        { id: ++msgId, sender: 'agent', text: "Live chat is not available. Please email support@coinmarketcap.example or use the contact form and our team will respond as soon as possible.", time: nowTime() },
       ]);
     }, 800);
   };
@@ -86,7 +86,7 @@ export default function LiveChat() {
                   <span className="absolute bottom-0 right-0 w-3 h-3 bg-bull rounded-full border-2 border-surface-3"></span>
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-ink">TESLA MAMBA ROBOT Support</div>
+                  <div className="text-sm font-bold text-ink">Coinmarket Cap Support</div>
                   <div className="text-[11px] text-bull flex items-center gap-1">
                     <span className="w-1.5 h-1.5 bg-bull rounded-full"></span> Online now
                   </div>

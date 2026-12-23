@@ -1,4 +1,4 @@
-/* TESLA MAMBA ROBOT service worker — lightweight offline shell.
+/* Coinmarket Cap service worker — lightweight offline shell.
    Precaches only the app shell (page, manifest, icons). The built JS/CSS
    bundles have hashed names, so they are cached at runtime instead of
    being precached here. API calls (the Pages Functions proxy to the

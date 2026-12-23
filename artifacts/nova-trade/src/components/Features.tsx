@@ -15,7 +15,7 @@ export default function Features() {
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <div className="text-xs font-bold tracking-[0.2em] text-gold-400 uppercase mb-2">Why TESLA MAMBA ROBOT</div>
+          <div className="text-xs font-bold tracking-[0.08em] text-gold-400 mb-2">Why Coinmarket Cap</div>
           <h2 className="text-3xl sm:text-4xl font-bold text-ink mb-4">Built for serious traders</h2>
           <p className="text-ink-soft/60 leading-relaxed">
             Every detail of our infrastructure is engineered for speed, transparency, and reliability — the same standards institutional traders demand.
@@ -71,7 +71,7 @@ export default function Features() {
             <div>
               <div className="flex items-center gap-2.5 mb-3">
                 <span className="h-px w-8 bg-gold-400"></span>
-                <span className="text-xs font-bold tracking-[0.2em] text-gold-400 uppercase">The Platform</span>
+                <span className="text-xs font-bold tracking-[0.08em] text-gold-400">The Platform</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-bold text-ink leading-tight mb-3">
                 One platform. <span className="gradient-text-gold">Every market.</span>

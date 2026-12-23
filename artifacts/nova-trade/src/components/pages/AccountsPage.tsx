@@ -115,7 +115,7 @@ export default function AccountsPage(props: Props) {
       <section className="py-16 sm:py-20 bg-surface-2">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <div className="text-xs font-bold tracking-[0.2em] text-gold-400 uppercase mb-2">Compare</div>
+            <div className="text-xs font-bold tracking-[0.08em] text-gold-400 mb-2">Compare</div>
             <h2 className="text-3xl sm:text-4xl font-bold text-ink">Full feature comparison</h2>
           </div>
 
@@ -161,7 +161,7 @@ export default function AccountsPage(props: Props) {
       <section className="py-16 sm:py-20 bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="text-xs font-bold tracking-[0.2em] text-gold-400 uppercase mb-2">Why TESLA MAMBA ROBOT</div>
+            <div className="text-xs font-bold tracking-[0.08em] text-gold-400 mb-2">Why Coinmarket Cap</div>
             <h2 className="text-3xl sm:text-4xl font-bold text-ink mb-4">Every account includes</h2>
           </div>
           <div className="grid sm:grid-cols-3 gap-5">

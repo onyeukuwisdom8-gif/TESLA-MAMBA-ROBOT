@@ -161,7 +161,7 @@ export default function AccountLockedScreen({ onExit, notify }: Props) {
         </div>
 
         <p className="text-center text-xs text-ink-soft/30 mt-6">
-          TESLA MAMBA ROBOT &middot; Your security is our priority
+          Coinmarket Cap &middot; Your security is our priority
         </p>
       </div>
     </div>

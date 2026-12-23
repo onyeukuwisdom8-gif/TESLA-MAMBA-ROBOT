@@ -59,13 +59,13 @@ function ThemedClerk({ children }: { children: ReactNode }) {
       localization={{
         signIn: {
           start: {
-            title: 'Welcome back to TESLA MAMBA ROBOT',
+            title: 'Welcome back to Coinmarket Cap',
             subtitle: 'Sign in to access your secure account',
           },
         },
         signUp: {
           start: {
-            title: 'Create your TESLA MAMBA ROBOT account',
+            title: 'Create your Coinmarket Cap account',
             subtitle: 'Start your secure trading journey',
           },
         },

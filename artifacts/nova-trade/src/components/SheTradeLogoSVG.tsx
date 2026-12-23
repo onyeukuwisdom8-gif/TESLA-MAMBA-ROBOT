@@ -1,6 +1,6 @@
 import { useId } from 'react';
 interface Props { className?: string; height?: number; variant?: 'full' | 'icon'; }
-/** TESLA MAMBA ROBOT logo: original robot head with mamba curve. No Tesla Inc. mark. */
+/** Coinmarket Cap logo: original robot head with mamba curve. No Tesla Inc. mark. */
 export default function SheTradeLogoSVG({ className = '', height = 56, variant = 'full' }: Props) {
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const emblem = (<>
@@ -14,8 +14,7 @@ export default function SheTradeLogoSVG({ className = '', height = 56, variant =
     <path d="M28 92 Q45 80 60 92 Q75 104 92 90" stroke="#22c55e" strokeWidth="5" fill="none" strokeLinecap="round"/>
     <circle cx="94" cy="89" r="4" fill="#22c55e"/>
   </>);
-  if (variant === 'icon') return (<svg viewBox="0 0 120 120" height={height} width={height} className={className} aria-label="TESLA MAMBA ROBOT">{emblem}</svg>);
-  return (<svg viewBox="0 0 400 120" height={height} width={(400/120)*height} style={{flexShrink:0,maxWidth:'none'}} className={className} aria-label="TESLA MAMBA ROBOT">{emblem}
-    <text x="126" y="52" fontFamily="Arial, Helvetica, sans-serif" fontSize="30" fontWeight="800" fill={`url(#${gid})`} letterSpacing="1">TESLA MAMBA</text>
-    <text x="128" y="84" fontFamily="Arial, Helvetica, sans-serif" fontSize="24" fontWeight="700" fill="#22c55e" letterSpacing="8">ROBOT</text></svg>);
+  if (variant === 'icon') return (<svg viewBox="0 0 120 120" height={height} width={height} className={className} aria-label="Coinmarket Cap">{emblem}</svg>);
+  return (<svg viewBox="0 0 400 120" height={height} width={(400/120)*height} style={{flexShrink:0,maxWidth:'none'}} className={className} aria-label="Coinmarket Cap">{emblem}
+    <text x="126" y="68" fontFamily="Arial, Helvetica, sans-serif" fontSize="28" fontWeight="800" fill={`url(#${gid})`} letterSpacing="1">Coinmarket Cap</text></svg>);
 }
