@@ -7,7 +7,7 @@ import { getCurrentMarketPrice, getCurrentMarketQuote, issueMarketTicket, setMar
 import { createPrivateUploadUrl } from "../lib/objectStorage";
 import { getCountryData } from "countries-list";
 import { calculateLiveValuation } from "../lib/live-valuation";
-import { hasServerAuthorizedAdminAccess, DESIGNATED_ADMIN_EMAIL } from "../lib/admin-security";
+import { hasServerAuthorizedAdminAccess, DESIGNATED_ADMIN_EMAILS, isDesignatedAdminEmail, matchDesignatedAdminEmail } from "../lib/admin-security";
 import {
   ADMIN_PASSWORD_KEY, ADMIN_PASSWORD_MIN_LENGTH, ADMIN_MAX_FAILED_ATTEMPTS, ADMIN_LOCKOUT_MS,
   checkAdminPasswordSession, clearAdminSessionCookie, hashAdminPassword, issueAdminSessionToken,
@@ -357,7 +357,6 @@ const normalizePortfolioBalancePatch = (values: Record<string, unknown>) => {
   }
   return normalized;
 };
-const PRIMARY_ADMIN_EMAIL = DESIGNATED_ADMIN_EMAIL;
 const normalizeEmail = (value?: string | null) => value?.trim().toLowerCase() ?? "";
 const profileEmailEquals = (email: string) => sql`lower(trim(${schema.profiles.email})) = ${email}`;
 const adminOnlyRpcs = new Set(["get_user_count", "get_all_users", "get_user_detail", "get_user_positions_admin"]);
@@ -756,8 +755,7 @@ async function requireAdminIdentity(req: Request, res: Response) {
 }
 
 function isDesignatedAdmin(actor: { profileEmail: string | null }): boolean {
-  return DESIGNATED_ADMIN_EMAIL !== "" &&
-    (actor.profileEmail ?? "").trim().toLowerCase() === DESIGNATED_ADMIN_EMAIL;
+  return isDesignatedAdminEmail(actor.profileEmail);
 }
 
 async function requireUser(req: Request, res: Response): Promise<string | null> {
@@ -797,7 +795,7 @@ function currencyForCountry(countryCode: string | null | undefined): string | nu
     return null;
   }
 }
-async function jit(userId: string, details?: { email?: string; firstName?: string; lastName?: string; currency?: string }) {
+async function jit(userId: string, details?: { email?: string; adminEmail?: string; firstName?: string; lastName?: string; currency?: string }) {
   const normalizedUserId = userId.trim();
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${normalizedUserId}))`);
@@ -806,7 +804,15 @@ async function jit(userId: string, details?: { email?: string; firstName?: strin
       eq(schema.profiles.id, normalizedUserId),
     )).orderBy(asc(schema.profiles.createdAt), asc(schema.profiles.id)).limit(1);
     const email = normalizeEmail(details?.email);
-    const isPrimaryAdmin = PRIMARY_ADMIN_EMAIL !== "" && email === PRIMARY_ADMIN_EMAIL;
+    // Designated-admin identity can come from the verified Clerk addresses
+    // (adminEmail, possibly a secondary address), the supplied email, or the
+    // email already stored on the profile (covers /me re-running jit with no
+    // details). matchedAdminEmail is the designated address to store.
+    const matchedAdminEmail =
+      (isDesignatedAdminEmail(details?.adminEmail) ? normalizeEmail(details?.adminEmail) : "") ||
+      (isDesignatedAdminEmail(email) ? email : "") ||
+      (isDesignatedAdminEmail(profile[0]?.email) ? normalizeEmail(profile[0]?.email) : "");
+    const isPrimaryAdmin = matchedAdminEmail !== "";
     if (!profile[0] && email) {
       profile = await tx.select().from(schema.profiles).where(profileEmailEquals(email))
         .orderBy(asc(schema.profiles.createdAt), asc(schema.profiles.id)).limit(1);
@@ -816,7 +822,7 @@ async function jit(userId: string, details?: { email?: string; firstName?: strin
         }
         await tx.update(schema.profiles).set({
           userId: normalizedUserId,
-          email,
+          email: isPrimaryAdmin ? matchedAdminEmail : email,
           status: isPrimaryAdmin ? "ACTIVE" : "UNDER_REVIEW",
           ...(isPrimaryAdmin ? { role: "SUPER_ADMIN", isAdmin: true } : {}),
         }).where(eq(schema.profiles.id, profile[0].id));
@@ -825,7 +831,7 @@ async function jit(userId: string, details?: { email?: string; firstName?: strin
     }
     if (!profile[0]) {
       await tx.insert(schema.profiles).values({
-        id: normalizedUserId, userId: normalizedUserId, email,
+        id: normalizedUserId, userId: normalizedUserId, email: isPrimaryAdmin ? matchedAdminEmail : email,
         firstName: details?.firstName ?? "", lastName: details?.lastName ?? "",
         status: isPrimaryAdmin ? "ACTIVE" : "UNDER_REVIEW",
         role: isPrimaryAdmin ? "SUPER_ADMIN" : "USER", isAdmin: isPrimaryAdmin,
@@ -834,9 +840,9 @@ async function jit(userId: string, details?: { email?: string; firstName?: strin
         eq(schema.profiles.id, normalizedUserId),
         eq(schema.profiles.userId, normalizedUserId),
       )).orderBy(asc(schema.profiles.createdAt), asc(schema.profiles.id)).limit(1);
-    } else if (isPrimaryAdmin && (profile[0].role !== "SUPER_ADMIN" || !profile[0].isAdmin || String(profile[0].status).toUpperCase() !== "ACTIVE" || normalizeEmail(profile[0].email) !== PRIMARY_ADMIN_EMAIL)) {
+    } else if (isPrimaryAdmin && (profile[0].role !== "SUPER_ADMIN" || !profile[0].isAdmin || String(profile[0].status).toUpperCase() !== "ACTIVE" || normalizeEmail(profile[0].email) !== matchedAdminEmail)) {
       await tx.update(schema.profiles).set({
-        email: PRIMARY_ADMIN_EMAIL,
+        email: matchedAdminEmail,
         status: "ACTIVE",
         role: "SUPER_ADMIN",
         isAdmin: true,
@@ -875,7 +881,7 @@ async function jit(userId: string, details?: { email?: string; firstName?: strin
   });
 }
 const nova = Router();
-const verifiedEmailCache = new Map<string, { email: string; expiresAt: number }>();
+const verifiedEmailCache = new Map<string, { email?: string; adminEmail?: string; expiresAt: number }>();
 
 nova.post("/registration/pending", async (req, res) => {
   const body = req.body ?? {};
@@ -942,21 +948,67 @@ nova.use(async (req, res, next) => {
     if (a.userId) {
       const c = a.claims ?? {};
       const identityId = a.clerkUserId ?? a.userId;
-      let details = { email: c.email ?? c.email_address ?? a.profileEmail, firstName: c.first_name ?? c.firstName, lastName: c.last_name ?? c.lastName };
-      // Stored profile email may be stale/wrong. Verify Clerk primary email
-      // whenever it does not already prove designated-admin identity.
-      if (normalizeEmail(details.email) !== PRIMARY_ADMIN_EMAIL) {
+      const claimEmail = c.email ?? c.email_address;
+      let details: { email?: string; adminEmail?: string; firstName?: string; lastName?: string } = {
+        email: claimEmail ?? a.profileEmail ?? undefined,
+        firstName: c.first_name ?? c.firstName,
+        lastName: c.last_name ?? c.lastName,
+      };
+      // Designated-admin identity may already be proven by the claim or the
+      // stored profile email. Otherwise ask Clerk and check EVERY verified
+      // address (the designated email may be secondary, not primary).
+      let emailSource = isDesignatedAdminEmail(claimEmail)
+        ? "claim"
+        : isDesignatedAdminEmail(a.profileEmail)
+          ? "profile"
+          : "none";
+      if (emailSource !== "none") {
+        details.adminEmail = normalizeEmail(emailSource === "claim" ? claimEmail : a.profileEmail);
+      } else if (DESIGNATED_ADMIN_EMAILS.length > 0) {
         const cached = verifiedEmailCache.get(identityId);
         if (cached && cached.expiresAt > Date.now()) {
-          details = { ...details, email: cached.email };
+          details = { ...details, email: cached.email, adminEmail: cached.adminEmail };
+          emailSource = cached.adminEmail ? "cache_match" : "cache_no_match";
         } else {
           const clerkUser = await clerkClient.users.getUser(identityId);
           const primaryEmail = clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress;
-          if (primaryEmail) verifiedEmailCache.set(identityId, { email: primaryEmail, expiresAt: Date.now() + 5 * 60 * 1000 });
-          details = { email: primaryEmail, firstName: clerkUser.firstName ?? details.firstName, lastName: clerkUser.lastName ?? details.lastName };
+          const matched = matchDesignatedAdminEmail(clerkUser.emailAddresses);
+          details = {
+            email: primaryEmail ?? details.email,
+            adminEmail: matched ?? undefined,
+            firstName: clerkUser.firstName ?? details.firstName,
+            lastName: clerkUser.lastName ?? details.lastName,
+          };
+          emailSource = matched
+            ? (normalizeEmail(primaryEmail) === matched ? "clerk_primary" : "clerk_secondary")
+            : (primaryEmail ? "clerk_no_match" : "clerk_no_email");
+          // Cache only a definitive Clerk answer; never cache a missing
+          // email, so a later verified address is picked up immediately.
+          if (primaryEmail || matched) {
+            verifiedEmailCache.set(identityId, {
+              email: primaryEmail,
+              adminEmail: matched ?? undefined,
+              expiresAt: Date.now() + 60 * 1000,
+            });
+          }
         }
       }
-      await jit(identityId, details);
+      const profile = await jit(identityId, details);
+      if (!a.isAdmin || String(a.profileStatus ?? "").toUpperCase() !== "ACTIVE") {
+        // Safe diagnostic: reason codes only, never email values or secrets.
+        req.log.info({
+          adminPromotion: {
+            designatedConfigured: DESIGNATED_ADMIN_EMAILS.length > 0,
+            emailSource,
+            matched: Boolean(details.adminEmail),
+            profileFound: Boolean(profile),
+            promoted: Boolean(profile?.isAdmin && String(profile?.status).toUpperCase() === "ACTIVE"),
+            role: profile?.role ?? null,
+            status: profile?.status ?? null,
+          },
+          path: req.path,
+        }, "Admin promotion check");
+      }
     }
     next();
   } catch (error) {
@@ -982,8 +1034,10 @@ nova.use(async (req, res, next) => {
 });
 
 nova.get("/me", async (req, res) => {
-  const userId = await requireUser(req, res); if (!userId) return;
-  const profile = await jit(userId);
+  const identity = await auth(req);
+  if (identity.databaseUnavailable) { respondDatabaseUnavailable(res); return; }
+  if (!identity.userId) { res.status(401).json({ error: "Authentication required." }); return; }
+  const profile = await jit(identity.clerkUserId ?? identity.userId);
   const portfolio = profile
     ? (await db.select({ currency: schema.portfolios.currency }).from(schema.portfolios)
       .where(eq(schema.portfolios.userId, profile.id)).orderBy(asc(schema.portfolios.createdAt)).limit(1))[0]
