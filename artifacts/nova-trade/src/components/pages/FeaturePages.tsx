@@ -417,117 +417,12 @@ export function FeaturePageView({ page, ...props }: FeatureProps & { page: Featu
   );
 }
 
-const AUTH_SECTIONS: Record<'sign-up' | 'sign-in', Section[]> = {
-  'sign-up': [
-    { id: 'benefits', label: 'Benefits', heading: 'What you get with a Mamba account', intro: 'One account opens the whole platform: robot watching, market pages, wallet, history and support. You learn at your pace, with records for every step.',
-      items: [
-        { title: 'Robot watching', text: 'The Mamba Robot follows your chosen markets day and night, including while you sleep.' },
-        { title: 'Clear dashboard', text: 'Balance, activity, deposits, withdrawals and notifications in one readable place.' },
-        { title: 'Phone-first platform', text: 'Full control from your phone, with web and MT5 tools when you want them.' },
-        { title: 'Honest records', text: 'Every trade and money movement is written into history. No fake balance, no hidden story.' },
-        { title: 'Education pages', text: 'Market, Platform, Account and About pages explain everything in simple words before you risk money.' },
-        { title: '24/7 support', text: 'Customer support channels are available day and night for account questions.' },
-      ] },
-    { id: 'after-signup', label: 'After sign-up', heading: 'Four steps after you sign up', intro: 'Sign-up is only the door. These four steps turn a new account into a calm, controlled robot setup.',
-      steps: [
-        { title: 'Verify your identity', text: 'Complete the checks in your dashboard with clear documents. Verification protects deposits and withdrawals.' },
-        { title: 'Secure the account', text: 'Confirm your email, keep your password unique, and learn where security notices appear.' },
-        { title: 'Fund carefully', text: 'Deposit by bank or crypto using only details shown in your dashboard. Start with money you can afford to risk.' },
-        { title: 'Choose and start the robot', text: 'Pick markets you understand, set risk controls, review slowly, then start. Pause or stop anytime.' },
-      ] },
-    { id: 'what-you-need', label: 'What you need', heading: 'What you need before you start', intro: 'Prepare these few things and sign-up will be smooth. Nothing here should be borrowed from another person.', image: true,
-      items: [
-        { title: 'Your own email', text: 'An email you control and check. Account recovery and security notices go there.' },
-        { title: 'A strong password', text: 'Long, unique, and used nowhere else. Never share it with anyone.' },
-        { title: 'Identity details', text: 'Your real name and documents for verification. They must match you.' },
-        { title: 'A calm risk amount', text: 'Decide your learning amount before depositing. If losing it would hurt, it is too much.' },
-      ] },
-    { id: 'verification-security', label: 'Verification & security', heading: 'Verification, privacy and security', intro: 'Verification (KYC) confirms you are who you say you are. It fights fraud and makes withdrawals safer. Your documents are used for account checks — keep copies clear and upload only inside your dashboard.',
-      paragraphs: ['Privacy matters. Use your own devices where possible, log out on shared phones, and treat client codes like bank PINs. The company will never ask for your password or codes by chat. Anyone who asks is trying to steal the account.'] },
-    { id: 'choosing-robot', label: 'Choosing robot', heading: 'Choosing your robot settings wisely', intro: 'New users often want every market at once. Resist that. One market you understand, small risk, and weekly review will teach you more than excitement ever will.',
-      items: [
-        { title: 'Start with one market', text: 'Gold or one major pair is enough while you learn how the robot behaves.' },
-        { title: 'Keep risk small', text: 'Small size keeps emotions calm and keeps you in the game to learn.' },
-        { title: 'Review before raising', text: 'Only consider bigger settings after reading several weeks of honest history.' },
-      ] },
-    { id: 'faq', label: 'FAQ', heading: 'Sign-up questions, answered simply', faq: [
-        { title: 'Is sign-up free?', text: 'Creating an account is the first step. Deposits, subscriptions or fees, where they apply, are shown inside your dashboard before you confirm anything. Read each screen before paying.' },
-        { title: 'Can I sign up with another person\u2019s details?', text: 'No. Use your own email, name and documents. Accounts in another person\u2019s name create verification and withdrawal problems.' },
-        { title: 'I already have an account. Where do I go?', text: 'Use the Login page from the hamburger menu. Do not create a second account — it splits your history and can delay verification.' },
-        { title: 'Is profit guaranteed after sign-up?', text: 'No. The robot watches and follows rules, but markets are uncertain and losses are possible. Only risk money you can afford to lose.' },
-      ], note: 'Already registered? Open Login from the hamburger menu and continue with your existing account.' },
-  ],
-  'sign-in': [
-    { id: 'dashboard', label: 'Dashboard', heading: 'What your dashboard shows you', intro: 'Login opens your control room. In one glance you should know your balance, whether the robot is running, what happened while you were away, and whether anything needs your attention.',
-      items: [
-        { title: 'Balance & wallet', text: 'Current balance, deposit and withdrawal requests, and their status — pending, verifying or completed.' },
-        { title: 'Robot status', text: 'Running, paused or stopped, with the markets and settings currently active.' },
-        { title: 'Open activity', text: 'Trades or robot actions in progress, so nothing surprises you later.' },
-        { title: 'History & statements', text: 'Every past trade and money movement, ready to review or download.' },
-        { title: 'Notifications', text: 'Trade updates, money updates, verification notices and security alerts in one list.' },
-        { title: 'Support access', text: 'Help channels for account questions, day and night.' },
-      ] },
-    { id: 'robot-check', label: 'Robot check', heading: 'Your two-minute robot check', intro: 'You do not need to watch charts all day. A short calm check, once or twice a day, keeps you in control without stealing your life.',
-      steps: [
-        { title: 'Check status', text: 'Is the robot running, paused or stopped — and is that what you intended?' },
-        { title: 'Read new activity', text: 'Open history and notifications. Understand what happened while you slept or worked.' },
-        { title: 'Check balance honestly', text: 'Compare balance with history. Every change should have a record explaining it.' },
-        { title: 'Adjust only calmly', text: 'Change settings by plan, not by fear or excitement. Small steady steps win.' },
-      ] },
-    { id: 'security-tips', label: 'Security tips', heading: 'Login security tips that protect your money', intro: 'Most stolen accounts begin with a shared password or a fake login page. These habits close those doors.', image: true,
-      items: [
-        { title: 'Use the official site', text: 'Type or bookmark the real address. Do not log in from links sent by strangers.' },
-        { title: 'Never share codes', text: 'Passwords, email codes and client codes stay with you. Support will never ask for them.' },
-        { title: 'Unique password', text: 'Your trading password should exist nowhere else. Change it if you ever typed it on a strange page.' },
-        { title: 'Log out on shared devices', text: 'Borrowed phone, shared computer — log out every time, without exception.' },
-      ] },
-    { id: 'forgot-help', label: 'Forgot password', heading: 'Forgot your password or locked out?', intro: 'Use the forgot-password option on the login form and follow the email instructions. Check spam or junk folders if the message is slow, and use only the newest recovery email.',
-      paragraphs: ['If you no longer control the account email, contact support and be ready to prove your identity through verification. Never pay a stranger who promises to unlock your account — that is a common fraud. Real help comes through official channels only.'] },
-    { id: 'new-visitor', label: 'New here?', heading: 'New visitor? Start the right way', intro: 'If you do not have an account yet, do not guess a login. Explore the Market, Platform, Account and About pages first, then sign up with your own email when you understand the risk.',
-      steps: [
-        { title: 'Explore first', text: 'Read the hamburger pages. Simple words, real risk warnings, no pressure.' },
-        { title: 'Sign up', text: 'Create your account with your own email and a strong unique password.' },
-        { title: 'Verify and fund carefully', text: 'Complete checks, deposit small, and learn the dashboard before starting the robot.' },
-      ] },
-    { id: 'faq', label: 'FAQ', heading: 'Login questions, answered simply', faq: [
-        { title: 'Why can I not log in?', text: 'Check the email spelling, caps lock, and that you are on the official site. If the password is forgotten, use forgot password and the newest recovery email.' },
-        { title: 'Someone asked for my code. What do I do?', text: 'Refuse and block them. Passwords and codes are never needed by support, agents or “helpers” in chat.' },
-        { title: 'I see activity I do not recognise.', text: 'Change your password immediately, pause the robot, and contact support from your account with the date and time of the activity.' },
-        { title: 'Can I check the robot at night?', text: 'Yes. The dashboard and day/night mode are built for night checks, and the robot keeps watching while you sleep.' },
-      ], note: 'Trading is risky and profit is not guaranteed. Login often enough to stay in control, and only risk money you can afford to lose.' },
-  ],
-};
-
-export function AuthMediaPage({ kind, children, ...props }: FeatureProps & { kind: 'sign-up' | 'sign-in'; children: React.ReactNode }) {
-  const signup = kind === 'sign-up';
-  const slug = signup ? 'signup' : 'login';
-  const sections = AUTH_SECTIONS[kind];
+export function AuthPage({ kind, children, ...props }: FeatureProps & { kind: 'sign-up' | 'sign-in'; children: React.ReactNode }) {
   return (
-    <PageShell page={kind} {...props}>
-      <section className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-14">
+    <PageShell page={kind} minimalFooter {...props}>
+      <section className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6 sm:py-14">
         <div className="rounded-[28px] border border-border bg-surface-2 p-5 shadow-2xl sm:p-8">{children}</div>
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-gold-300">{signup ? 'Sign up' : 'Login'}</p>
-          <h2 className="mt-3 text-4xl font-black leading-tight text-ink sm:text-5xl">{signup ? 'Anyone. Anytime. While you sleep.' : 'Back to your robot'}</h2>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft/75">{signup
-            ? 'Join TESLA MAMBA ROBOT — trading help for anyone, anytime, while you sleep. Create the account here, then explore the full guide below before you fund anything.'
-            : 'Login to check your Mamba Robot, markets and account. Your dashboard, history and controls are waiting — and the guide below explains every part.'}</p>
-          <button type="button" onClick={() => scrollToId(sections[0].id)} className="mt-6 rounded-full border border-border bg-surface-2 px-7 py-3.5 font-bold text-ink">Explore this page</button>
-        </div>
-        <div className="overflow-hidden rounded-[28px] border border-border bg-surface-2 shadow-2xl lg:col-span-2">
-          <video className="aspect-video w-full object-cover" src={`/pages/${slug}-video.mp4`} poster={`/pages/${slug}-poster.webp`} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${signup ? 'Sign up' : 'Login'} video`} />
-        </div>
       </section>
-      <Contents sections={sections} />
-      {sections.map((section, i) => (
-        <SectionBlock key={section.id} section={section} index={i} image={`/pages/${slug}-image.webp`} imageAlt={signup ? 'Account sign up checklist' : 'Secure login on phone'} />
-      ))}
-      <RelatedPages current={kind} props={props} />
-      <CtaBlock
-        title={signup ? 'Ready when you are' : 'Back to your robot'}
-        text={signup ? 'Create the account, verify honestly, fund carefully, and let the Mamba Robot watch while you sleep.' : 'Login, run your two-minute robot check, and rest while the Mamba Robot keeps watching.'}
-        onSignUp={signup ? props.onOpenSignUp : props.onOpenLogin}
-      />
     </PageShell>
   );
 }

@@ -19,7 +19,7 @@ import DashboardShell from '@/components/dashboard/DashboardShell';
 import { AuthProvider } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { ToastContainer, useToasts } from '@/components/Toast';
-import { FeaturePageView, AuthMediaPage } from '@/components/pages/FeaturePages';
+import { FeaturePageView, AuthPage } from '@/components/pages/FeaturePages';
 import AuthPreviewForm from '@/components/auth/AuthPreviewForm';
 import type { NavFeaturePage } from '@/components/Navbar';
 import type { FeaturePage } from '@/components/pages/PageShell';
@@ -116,7 +116,7 @@ function AppContent() {
     ) : (
       <div className="flex justify-center"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>
     );
-    return <><AuthMediaPage kind={view} {...pageProps}>{authCard}</AuthMediaPage><ToastContainer toasts={toasts} onClose={closeToast} /></>;
+    return <><AuthPage kind={view} {...pageProps}>{authCard}</AuthPage><ToastContainer toasts={toasts} onClose={closeToast} /></>;
   }
   if (isPreviewMode && view === 'dashboard') {
     return (
