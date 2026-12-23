@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { KeyRound, Loader2, Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import type { ToastType } from '@/components/Toast';
 
 interface Props {
@@ -13,6 +13,57 @@ type GateState =
   | { kind: 'locked'; lockedUntil: string | null }
   | { kind: 'unlocked' }
   | { kind: 'error'; message: string };
+
+interface PasswordInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  placeholder: string;
+  required?: boolean;
+  autoFocus?: boolean;
+  inputClassName?: string;
+}
+
+function PasswordInput({
+  label,
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+  required,
+  autoFocus,
+  inputClassName = 'py-2.5',
+}: PasswordInputProps) {
+  const [visible, setVisible] = useState(false);
+  const action = visible ? 'Hide' : 'Show';
+
+  return (
+    <div className="relative">
+      <input
+        type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        required={required}
+        autoFocus={autoFocus}
+        aria-label={label}
+        className={`w-full rounded-lg border border-border bg-surface pl-3 pr-12 text-sm text-ink ${inputClassName}`}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((current) => !current)}
+        aria-label={`${action} ${label}`}
+        aria-pressed={visible}
+        title={`${action} password`}
+        className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+      >
+        {visible ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+      </button>
+    </div>
+  );
+}
 
 async function api(path: string, body?: Record<string, unknown>) {
   const response = await fetch(path, {
@@ -112,12 +163,12 @@ export default function AdminPasswordGate({ notify, children }: Props) {
         </div>
         {showChange && (
           <form onSubmit={submitChange} className="mx-3 mt-3 grid gap-2 rounded-xl border border-border bg-surface-2 p-4 sm:grid-cols-3">
-            <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}
-              placeholder="Current password" required className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink" />
-            <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
-              placeholder="New password (min 8)" required className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink" />
-            <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-              placeholder="Confirm new password" required className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink" />
+            <PasswordInput label="current password" autoComplete="current-password" value={current} onChange={setCurrent}
+              placeholder="Current password" required inputClassName="py-2" />
+            <PasswordInput label="new password" autoComplete="new-password" value={password} onChange={setPassword}
+              placeholder="New password (min 8)" required inputClassName="py-2" />
+            <PasswordInput label="confirm new password" autoComplete="new-password" value={confirm} onChange={setConfirm}
+              placeholder="Confirm new password" required inputClassName="py-2" />
             <button type="submit" disabled={busy}
               className="rounded-lg bg-gold-300 px-4 py-2 text-sm font-bold text-navy-950 disabled:opacity-60 sm:col-span-3">
               {busy ? 'Saving…' : 'Save new admin password'}
@@ -153,12 +204,10 @@ export default function AdminPasswordGate({ notify, children }: Props) {
             </p>
             {state.canSetup ? (
               <form onSubmit={submitSetup} className="mt-5 grid gap-2 text-left">
-                <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
-                  placeholder="New admin password (min 8 characters)" required
-                  className="rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink" />
-                <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="Confirm admin password" required
-                  className="rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink" />
+                <PasswordInput label="new admin password" autoComplete="new-password" value={password} onChange={setPassword}
+                  placeholder="New admin password (min 8 characters)" required />
+                <PasswordInput label="confirm admin password" autoComplete="new-password" value={confirm} onChange={setConfirm}
+                  placeholder="Confirm admin password" required />
                 <button type="submit" disabled={busy}
                   className="rounded-lg bg-gold-300 px-4 py-2.5 text-sm font-bold text-navy-950 disabled:opacity-60">
                   {busy ? 'Setting…' : 'Set password and unlock'}
@@ -179,9 +228,8 @@ export default function AdminPasswordGate({ notify, children }: Props) {
               </p>
             )}
             <form onSubmit={submitUnlock} className="mt-5 grid gap-2 text-left">
-              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
-                placeholder="Admin panel password" required autoFocus
-                className="rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink" />
+              <PasswordInput label="admin panel password" autoComplete="current-password" value={password} onChange={setPassword}
+                placeholder="Admin panel password" required autoFocus />
               <button type="submit" disabled={busy}
                 className="rounded-lg bg-gold-300 px-4 py-2.5 text-sm font-bold text-navy-950 disabled:opacity-60">
                 {busy ? 'Unlocking…' : 'Unlock admin panel'}
