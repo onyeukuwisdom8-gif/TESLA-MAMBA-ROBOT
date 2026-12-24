@@ -9,17 +9,73 @@ type BeforeInstallPromptEvent = Event & {
 const DISMISS_KEY = 'coinmarket-cap-install-dismissed-at';
 const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Shared install-prompt state: the landing-page button and the banner must
+// use the same captured beforeinstallprompt event (it can only be prompted once).
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let appInstalled = false;
+let listenersReady = false;
+const subscribers = new Set<() => void>();
+
+function notifySubscribers() {
+  subscribers.forEach((notify) => notify());
+}
+
+function ensureInstallListeners() {
+  if (listenersReady || typeof window === 'undefined') return;
+  listenersReady = true;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    notifySubscribers();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    appInstalled = true;
+    try { window.localStorage.removeItem(DISMISS_KEY); } catch { /* storage unavailable */ }
+    notifySubscribers();
+  });
+}
+
+function useInstallPrompt() {
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    ensureInstallListeners();
+    const notify = () => setVersion((v) => v + 1);
+    subscribers.add(notify);
+    return () => { subscribers.delete(notify); };
+  }, []);
+  return deferredPrompt;
+}
+
+async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  if (!deferredPrompt) return 'unavailable';
+  const event = deferredPrompt;
+  deferredPrompt = null;
+  notifySubscribers();
+  await event.prompt();
+  const choice = await event.userChoice;
+  if (choice.outcome === 'dismissed') {
+    try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* storage unavailable */ }
+  }
+  return choice.outcome;
+}
+
 function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches
+  return appInstalled
+    || window.matchMedia('(display-mode: standalone)').matches
     || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+function isIos() {
+  const ua = window.navigator.userAgent;
+  return /iPad|iPhone|iPod/.test(ua)
+    || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
 }
 
 function isIosSafari() {
   const ua = window.navigator.userAgent;
-  const ios = /iPad|iPhone|iPod/.test(ua)
-    || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
   const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-  return ios && safari;
+  return isIos() && safari;
 }
 
 function wasRecentlyDismissed() {
@@ -31,56 +87,73 @@ function wasRecentlyDismissed() {
   }
 }
 
-export default function InstallAppPrompt() {
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showIosHelp, setShowIosHelp] = useState(false);
-  const [visible, setVisible] = useState(false);
+function InstallFallbackHelp({ className = '' }: { className?: string }) {
+  if (isIos()) {
+    return (
+      <p className={className} role="status">
+        Tap <Share aria-hidden="true" className="mx-0.5 inline h-4 w-4 align-text-bottom" /> Share,
+        then <SquarePlus aria-hidden="true" className="mx-0.5 inline h-4 w-4 align-text-bottom" /> Add to Home Screen.
+      </p>
+    );
+  }
+  return (
+    <p className={className} role="status">
+      Open your browser menu (⋮) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+    </p>
+  );
+}
+
+/** Red Install app button for the landing page hero/navbar. */
+export function InstallAppButton({ className = '' }: { className?: string }) {
+  const installEvent = useInstallPrompt();
+  const [showHelp, setShowHelp] = useState(false);
+  const [hidden, setHidden] = useState(() => isStandalone());
 
   useEffect(() => {
-    if (isStandalone() || wasRecentlyDismissed()) return;
+    if (appInstalled) setHidden(true);
+  }, [installEvent]);
 
-    const onBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-      setShowIosHelp(false);
-      setVisible(true);
-    };
-    const onAppInstalled = () => {
-      setInstallEvent(null);
-      setVisible(false);
-      try { window.localStorage.removeItem(DISMISS_KEY); } catch { /* storage unavailable */ }
-    };
+  if (hidden) return null;
 
-    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-    window.addEventListener('appinstalled', onAppInstalled);
-
-    if (isIosSafari()) {
-      setShowIosHelp(true);
-      setVisible(true);
+  const onClick = async () => {
+    const result = await promptInstall();
+    if (result === 'unavailable') {
+      setShowHelp(true);
+    } else {
+      setShowHelp(false);
+      if (result === 'accepted') setHidden(true);
     }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', onAppInstalled);
-    };
-  }, []);
-
-  if (!visible || (!installEvent && !showIosHelp)) return null;
-
-  const dismiss = () => {
-    setVisible(false);
-    try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* storage unavailable */ }
   };
 
-  const install = async () => {
-    if (!installEvent) return;
-    await installEvent.prompt();
-    const choice = await installEvent.userChoice;
-    setInstallEvent(null);
-    setVisible(false);
-    if (choice.outcome === 'dismissed') {
-      try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* storage unavailable */ }
-    }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void onClick()}
+        aria-label="Install Coinmarket Cap app"
+        className={className || 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-3 text-base font-bold text-white shadow-lg hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white'}
+      >
+        <Download aria-hidden="true" className="h-5 w-5" />
+        Install app
+      </button>
+      {showHelp && (
+        <InstallFallbackHelp className="mt-3 max-w-[760px] rounded-xl bg-black/55 px-4 py-3 text-left text-sm leading-6 text-white" />
+      )}
+    </>
+  );
+}
+
+export default function InstallAppPrompt() {
+  const installEvent = useInstallPrompt();
+  const [dismissed, setDismissed] = useState(() => wasRecentlyDismissed());
+  const showIosHelp = !installEvent && isIosSafari();
+  const visible = !dismissed && !isStandalone() && Boolean(installEvent || showIosHelp);
+
+  if (!visible) return null;
+
+  const dismiss = () => {
+    setDismissed(true);
+    try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* storage unavailable */ }
   };
 
   return (
@@ -107,7 +180,7 @@ export default function InstallAppPrompt() {
           {installEvent && (
             <button
               type="button"
-              onClick={() => void install()}
+              onClick={() => void promptInstall()}
               className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Download aria-hidden="true" className="h-4 w-4" />

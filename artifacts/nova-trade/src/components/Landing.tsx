@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTheme } from '@/lib/theme-context';
+import { InstallAppButton } from '@/components/InstallAppPrompt';
 
 const CANDLES = [42,55,48,62,58,70,64,78,72,86,80,92];
 function PhoneChart({ pair, price, dark, seed = 0 }: { pair: string; price: string; dark?: boolean; seed?: number }) {
@@ -87,6 +88,9 @@ export default function Landing({ onStart, onNavigate }: { onStart: () => void; 
   .redbtn{display:inline-block;background:#ff444f;color:#fff;font-weight:800;border:0;cursor:pointer;border-radius:999px;padding:18px 40px;font-size:18px;transition:.25s}
   .redbtn:hover{background:#e11d48;transform:translateY(-2px)}
   .hero .redbtn{display:block;width:100%;max-width:760px;text-align:center;padding:22px 34px;font-size:20px}
+  .hero .installbtn{display:flex;width:100%;max-width:760px;align-items:center;justify-content:center;gap:10px;margin-top:14px;background:#dc2626;color:#fff;font-weight:800;border:2px solid rgba(255,255,255,.85);cursor:pointer;border-radius:999px;padding:18px 34px;font-size:19px;box-shadow:0 14px 34px rgba(220,38,38,.35);transition:.25s}
+  .hero .installbtn:hover{background:#b91c1c;transform:translateY(-2px)}
+  .hero .installbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
   /* WHITE DERIV-STYLE SECTIONS */
   .w{background:var(--bg);color:var(--ink);padding:76px 24px}
   .w.grey{background:var(--bg2)}
@@ -166,7 +170,8 @@ export default function Landing({ onStart, onNavigate }: { onStart: () => void; 
     <section className="hero"><img className="bg" src="/hero-man.webp" alt=""/><div className="shade"/>
       <div className="wrap"><p className="kicker rv on">Trading for</p><h1 className="rv on">Anyone,<br/>Anytime<br/>While you Sleep</h1>
       <p className="sub rv on d1">Widest range of products, markets, platforms with 24/7 customer support.</p>
-      <button className="redbtn rv on d2" onClick={onStart}>Trade now</button></div></section>
+      <button className="redbtn rv on d2" onClick={onStart}>Trade now</button>
+      <InstallAppButton className="installbtn rv on d2" /></div></section>
 
     <div className="trust">
       {[['50','Mamba Robot packages'],['31','Tradable assets'],['$700','Packages from'],['24/7','Support, day and night']].map(([n,t])=>(
