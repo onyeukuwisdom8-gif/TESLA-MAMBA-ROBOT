@@ -91,7 +91,7 @@ function InstallFallbackHelp({ className = '' }: { className?: string }) {
   if (isIos()) {
     return (
       <p className={className} role="status">
-        Tap <Share aria-hidden="true" className="mx-0.5 inline h-4 w-4 align-text-bottom" /> Share,
+        On iPhone in Safari, tap <Share aria-hidden="true" className="mx-0.5 inline h-4 w-4 align-text-bottom" /> Share,
         then <SquarePlus aria-hidden="true" className="mx-0.5 inline h-4 w-4 align-text-bottom" /> Add to Home Screen.
       </p>
     );

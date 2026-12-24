@@ -303,10 +303,10 @@ export const mambaApi = {
     const suffix = q.toString();
     return request<{ trades: MambaTradeRecord[]; total: number; limit: number; offset: number }>(`/trade-records${suffix ? `?${suffix}` : ""}`);
   },
-  createMambaDeposit: (args: { amount: number; payment_reference: string; method?: string }) =>
+  createMambaDeposit: (args: { amount: number; payment_reference: string; method?: string; coin?: string }) =>
     request<{ deposit_request: MambaDepositRequest; note: string }>("/deposits", {
       method: "POST",
-      body: JSON.stringify({ amount: args.amount, payment_reference: args.payment_reference, method: args.method ?? "bank" }),
+      body: JSON.stringify({ amount: args.amount, payment_reference: args.payment_reference, method: args.method ?? "bank", coin: args.coin }),
     }),
   getMambaDeposits: () => request<{ deposits: MambaDepositRequest[] }>("/deposits"),
   getAnnualRequests: () => request<{ requests: MambaAnnualRequest[] }>("/annual-requests"),
@@ -494,4 +494,21 @@ export function newIdempotencyKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `mamba-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+
+export interface MambaFundingAddresses { btc: string; eth: string; sol: string; }
+export type MambaFundingCoin = keyof MambaFundingAddresses;
+
+export async function fetchMambaFundingAddresses(): Promise<MambaFundingAddresses> {
+  const data = await request<{ addresses?: Partial<MambaFundingAddresses> }>("/funding-addresses");
+  return { btc: data.addresses?.btc ?? "", eth: data.addresses?.eth ?? "", sol: data.addresses?.sol ?? "" };
+}
+
+export async function saveMambaFundingAddresses(addresses: MambaFundingAddresses): Promise<MambaFundingAddresses> {
+  const data = await request<{ addresses?: Partial<MambaFundingAddresses> }>("/admin/funding-addresses", {
+    method: "PUT",
+    body: JSON.stringify(addresses),
+  });
+  return { btc: data.addresses?.btc ?? "", eth: data.addresses?.eth ?? "", sol: data.addresses?.sol ?? "" };
 }

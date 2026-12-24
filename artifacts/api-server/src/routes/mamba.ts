@@ -472,6 +472,86 @@ mamba.get("/status", async (req, res) => {
 /* User: packages                                                      */
 /* ------------------------------------------------------------------ */
 
+// Mamba funding wallet addresses, stored in admin_settings so the admin can
+// change them without a redeploy. Empty value means "Not set yet" for users.
+const FUNDING_ADDRESS_KEYS = {
+  btc: "mamba_funding_btc_address",
+  eth: "mamba_funding_eth_address",
+  sol: "mamba_funding_sol_address",
+} as const;
+type FundingCoin = keyof typeof FUNDING_ADDRESS_KEYS;
+
+async function readFundingAddresses() {
+  const rows = await db.select().from(schema.adminSettings).where(
+    inArray(schema.adminSettings.key, Object.values(FUNDING_ADDRESS_KEYS)),
+  );
+  const byKey = new Map(rows.map((r: any) => [r.key, typeof r.value === "string" ? r.value.trim() : ""]));
+  return {
+    btc: byKey.get(FUNDING_ADDRESS_KEYS.btc) ?? "",
+    eth: byKey.get(FUNDING_ADDRESS_KEYS.eth) ?? "",
+    sol: byKey.get(FUNDING_ADDRESS_KEYS.sol) ?? "",
+  };
+}
+
+function validateFundingAddress(coin: FundingCoin, value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const address = value.trim();
+  if (address === "") return ""; // clearing an address is allowed
+  if (address.length > 128 || /\s/.test(address)) return null;
+  if (coin === "btc" && !/^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(address)) return null;
+  if (coin === "eth" && !/^0x[a-fA-F0-9]{40}$/.test(address)) return null;
+  if (coin === "sol" && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) return null;
+  return address;
+}
+
+// Signed-in users (and the password-only admin session) may read the
+// addresses they should pay to. Never public.
+mamba.get("/funding-addresses", async (req: any, res: any) => {
+  const actor = await requireMambaUser(req, res);
+  if (!actor) return;
+  try {
+    res.json({ addresses: await readFundingAddresses() });
+  } catch (err) {
+    console.error("Failed to read Mamba funding addresses");
+    res.status(500).json({ error: "Could not load funding addresses" });
+  }
+});
+
+// Admin only, including a password-only admin session (requireMambaAdmin
+// accepts that identity; see checkAdminPasswordSession).
+mamba.put("/admin/funding-addresses", async (req: any, res: any) => {
+  const actor = await requireMambaAdmin(req, res);
+  if (!actor) return;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const updates: Partial<Record<FundingCoin, string>> = {};
+  for (const coin of Object.keys(FUNDING_ADDRESS_KEYS) as FundingCoin[]) {
+    if (!(coin in body)) continue;
+    const validated = validateFundingAddress(coin, body[coin]);
+    if (validated === null) {
+      return res.status(400).json({ error: `Invalid ${coin.toUpperCase()} address` });
+    }
+    updates[coin] = validated;
+  }
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: "Provide at least one of btc, eth, sol" });
+  }
+  try {
+    for (const [coin, address] of Object.entries(updates) as [FundingCoin, string][]) {
+      const key = FUNDING_ADDRESS_KEYS[coin];
+      const existing = (await db.select().from(schema.adminSettings).where(eq(schema.adminSettings.key, key)).limit(1))[0] as any;
+      if (existing) {
+        await db.update(schema.adminSettings).set({ value: address, updatedAt: new Date() } as any).where(eq(schema.adminSettings.key, key));
+      } else {
+        await db.insert(schema.adminSettings).values({ id: crypto.randomUUID(), key, value: address, metadata: { coin } } as any);
+      }
+    }
+    res.json({ addresses: await readFundingAddresses() });
+  } catch (err) {
+    console.error("Failed to save Mamba funding addresses");
+    res.status(500).json({ error: "Could not save funding addresses" });
+  }
+});
+
 mamba.get("/packages", async (req, res) => {
   try {
     const userId = await requireMambaUser(req, res);
@@ -968,10 +1048,12 @@ mamba.post("/deposits", async (req, res) => {
     }
     const method = typeof req.body?.method === "string" && req.body.method.trim()
       ? req.body.method.trim() : "bank";
+    const coinRaw = String(req.body?.coin ?? "").trim().toLowerCase();
+    const coin = ["btc", "eth", "sol"].includes(coinRaw) ? coinRaw.toUpperCase() : null;
     const row = (await db.insert(schema.depositRequests).values({
       id: crypto.randomUUID(), userId,
       amount: String(amount), method, status: "pending",
-      reference: paymentReference, isMamba: true,
+      reference: coin ? (paymentReference ? `${coin} · ${paymentReference}` : coin) : paymentReference, isMamba: true,
       metadata: { mamba_deposit: true, label: "Mamba deposit" },
     }).returning())[0] as any;
     res.status(201).json({ deposit_request: out(row), note: "Your Mamba deposit request is pending. Nothing is credited until the Company approves it." });

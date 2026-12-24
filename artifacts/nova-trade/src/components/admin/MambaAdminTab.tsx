@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MambaFundingAddressesEditor } from "@/components/mamba-funding";
 import {
   Bot,
   Users,
@@ -1142,7 +1143,8 @@ export default function MambaAdminTab({ notify }: Props) {
               })}
             </div>
           </div>
-          <div className="rounded-2xl border border-border bg-surface-2 p-4 sm:p-5">
+          <MambaFundingAddressesEditor />
+      <div className="rounded-2xl border border-border bg-surface-2 p-4 sm:p-5">
             <p className="font-bold text-ink">Trading configuration</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block">

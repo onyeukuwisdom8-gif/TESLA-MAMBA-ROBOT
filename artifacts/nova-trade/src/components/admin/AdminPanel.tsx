@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { MambaFundingAddressesEditor } from "@/components/mamba-funding";
 import {
   Shield, Users, Search, ChevronRight, ArrowLeft, Mail, Send,
   TrendingUp, Wallet, BarChart3, Activity, Save, Loader2, MessageSquare,
@@ -2585,6 +2586,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
           {/* ===== CRYPTO WALLETS ===== */}
           {view === 'crypto' && (
             <div className="space-y-6">
+          <MambaFundingAddressesEditor />
               <div className="flex items-center justify-between flex-wrap gap-4">
                 <div>
                   <h2 className="text-xl font-semibold text-ink">Crypto Wallet Management</h2>

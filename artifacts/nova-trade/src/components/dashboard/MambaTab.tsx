@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MambaFundingCards } from "@/components/mamba-funding";
+import type { MambaFundingCoin } from "@/lib/mamba-api";
 import {
   Bot,
   Zap,
@@ -123,6 +125,7 @@ export default function MambaTab({ notify, onNavigate }: Props) {
   const [recordsStatus, setRecordsStatus] = useState("");
   const [deposits, setDeposits] = useState<MambaDepositRequest[]>([]);
   const [depositAmount, setDepositAmount] = useState("");
+  const [depositCoin, setDepositCoin] = useState<MambaFundingCoin>("btc");
   const [depositRef, setDepositRef] = useState("");
   const [depositBusy, setDepositBusy] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState<MambaTradeRecord | null>(null);
@@ -345,7 +348,7 @@ export default function MambaTab({ notify, onNavigate }: Props) {
     }
     setDepositBusy(true);
     try {
-      const result = await mambaApi.createMambaDeposit({ amount, payment_reference: depositRef.trim() });
+      const result = await mambaApi.createMambaDeposit({ amount, payment_reference: depositRef.trim(), coin: depositCoin });
       notify("success", result.note || "Mamba deposit submitted. Nothing is credited until the Company approves it.");
       setDepositAmount("");
       setDepositRef("");
@@ -583,7 +586,8 @@ export default function MambaTab({ notify, onNavigate }: Props) {
               Send your payment, then tell us the amount and your payment reference below. Your Mamba deposit stays
               PENDING — nothing is credited until the Company approves it.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4"><MambaFundingCards selected={depositCoin} onSelect={setDepositCoin} /></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider" style={{ color: DARK.dim }}>Amount (USD)</label>
                 <input
