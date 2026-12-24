@@ -58,14 +58,11 @@ function pathForView(next: View) {
   return basePath || '/';
 }
 
-function AppContent() {
+function AppRoutes() {
   const { toasts, addToast, closeToast } = useToasts();
   const { isLoaded, isSignedIn, user, profile, profileError, refreshProfile, signOut } = useAuth();
   const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
   const [signedInPublicLanding, setSignedInPublicLanding] = useState(false);
-  // Splash shows on every fresh landing load and every refresh (no once-per-session gate).
-  const [showSplash, setShowSplash] = useState(() => viewFromPath(window.location.pathname) === 'landing');
-  const finishSplash = () => setShowSplash(false);
 
   useEffect(() => {
     const onPopState = () => {
@@ -217,11 +214,39 @@ function AppContent() {
         onOpenSignUp={() => navigate('sign-up')}
         onNavigatePage={navigateToPage}
       />
-      {showSplash && <Splash onDone={finishSplash} />}
       <main><Landing onStart={startTrading} onNavigate={navigateToPage} /></main>
       <ToastContainer toasts={toasts} onClose={closeToast} />
       <LiveChat />
     </div>
+  );
+}
+
+// Splash gate lives ABOVE the routes so it plays first on every fresh app
+// open / landing refresh — including installed-app opens (start_url "/",
+// Dashboard/Admin shortcuts) and signed-in visits that redirect straight to
+// the dashboard. The destination loads underneath; Skip or the end of the
+// sequence reveals it. Internal navigation never replays it (no loop).
+const splashViews: View[] = ['landing', 'dashboard', 'admin'];
+const splashEligible = () => splashViews.includes(viewFromPath(window.location.pathname));
+
+function AppContent() {
+  const [splashRun, setSplashRun] = useState(() => (splashEligible() ? 1 : 0));
+
+  useEffect(() => {
+    // Reopening the installed app can restore the page from the back/forward
+    // cache instead of reloading it; replay the splash for that open too.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && splashEligible()) setSplashRun((run) => run + 1);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  return (
+    <>
+      <AppRoutes />
+      {splashRun > 0 && <Splash key={splashRun} onDone={() => setSplashRun(0)} />}
+    </>
   );
 }
 
