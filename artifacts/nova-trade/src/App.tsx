@@ -15,6 +15,7 @@ import Testimonials from '@/components/Testimonials';
 import CTA from '@/components/CTA';
 import Footer from '@/components/Footer';
 import LiveChat from '@/components/LiveChat';
+import InstallAppPrompt from '@/components/InstallAppPrompt';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import SuperAdminPage from '@/components/admin/SuperAdminPage';
 import { AuthProvider } from '@/lib/auth-context';
@@ -225,5 +226,10 @@ function AppContent() {
 }
 
 export default function App() {
-  return <AuthProvider><AppContent /></AuthProvider>;
+  return (
+    <AuthProvider>
+      <AppContent />
+      <InstallAppPrompt />
+    </AuthProvider>
+  );
 }
