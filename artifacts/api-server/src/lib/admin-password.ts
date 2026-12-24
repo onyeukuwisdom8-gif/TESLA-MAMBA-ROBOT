@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "@workspace/db";
 import * as schema from "@workspace/db/schema";
+import { DESIGNATED_ADMIN_EMAILS, isDesignatedAdminEmail } from "./admin-security";
 
 /**
  * Extra password lock for the Super Admin / Company Panel.
@@ -69,16 +70,21 @@ function sessionSecret(): string {
   return process.env.ADMIN_SESSION_SECRET || process.env.CLERK_SECRET_KEY || "";
 }
 
+export const ADMIN_PASSWORD_ONLY_SUBJECT = "admin-password";
+export const ADMIN_PASSWORD_ONLY_EMAIL = "admin@coinmarket-cap.local";
+
 export interface AdminSessionPayload {
   sub: string;
   email: string;
   v: number;
   exp: number;
+  /** "password" = unlocked with only the admin password (no Clerk/email). */
+  mode?: "password" | "clerk";
 }
 
-export function issueAdminSessionToken(sub: string, email: string, version: number, now = Date.now()): string {
+export function issueAdminSessionToken(sub: string, email: string, version: number, now = Date.now(), mode: "password" | "clerk" = "clerk"): string {
   const payload: AdminSessionPayload = {
-    sub, email: email.trim().toLowerCase(), v: version,
+    sub, email: email.trim().toLowerCase(), v: version, mode,
     exp: Math.floor(now / 1000) + ADMIN_SESSION_TTL_SECONDS,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -190,6 +196,11 @@ export async function checkAdminPasswordSession(
     };
   }
   const payload = verifyAdminSessionToken(readCookie(req, ADMIN_SESSION_COOKIE));
+  if (payload?.mode === "password" && payload.v === loaded.record.version &&
+      (isDesignatedAdminEmail(payload.email) ||
+       (payload.sub === ADMIN_PASSWORD_ONLY_SUBJECT && payload.email === ADMIN_PASSWORD_ONLY_EMAIL))) {
+    return { ok: true };
+  }
   const email = (actor.profileEmail ?? "").trim().toLowerCase();
   const subjects = new Set([actor.userId, actor.clerkUserId].filter(Boolean));
   if (!payload || payload.v !== loaded.record.version || payload.email !== email || !subjects.has(payload.sub)) {
@@ -200,4 +211,55 @@ export async function checkAdminPasswordSession(
     };
   }
   return { ok: true };
+}
+
+export interface AdminPasswordIdentity {
+  userId: string;
+  clerkUserId: null;
+  isAdmin: true;
+  profileEmail: string;
+  profileStatus: "ACTIVE";
+  claims: null;
+  databaseUnavailable: false;
+  passwordOnly: true;
+}
+
+/** Identity for a password-only unlock: designated Super Admin, no Clerk. */
+export function adminPasswordOnlyIdentityTarget(): { sub: string; email: string } {
+  return {
+    sub: ADMIN_PASSWORD_ONLY_SUBJECT,
+    email: DESIGNATED_ADMIN_EMAILS[0] ?? ADMIN_PASSWORD_ONLY_EMAIL,
+  };
+}
+
+export function issueAdminPasswordOnlyToken(version: number): string {
+  const target = adminPasswordOnlyIdentityTarget();
+  return issueAdminSessionToken(target.sub, target.email, version, Date.now(), "password");
+}
+
+/**
+ * Resolve a valid password-only session cookie to the designated Super
+ * Admin identity (real profile id when that profile exists). Returns null
+ * when there is no valid, current-version password session.
+ */
+export async function resolveAdminPasswordIdentity(req: Request): Promise<AdminPasswordIdentity | null> {
+  const payload = verifyAdminSessionToken(readCookie(req, ADMIN_SESSION_COOKIE));
+  if (!payload || payload.mode !== "password") return null;
+  const designated = isDesignatedAdminEmail(payload.email);
+  const synthetic = payload.sub === ADMIN_PASSWORD_ONLY_SUBJECT && payload.email === ADMIN_PASSWORD_ONLY_EMAIL;
+  if (!designated && !synthetic) return null;
+  const loaded = await loadAdminPasswordRecord();
+  if (!loaded || payload.v !== loaded.record.version) return null;
+  let userId = ADMIN_PASSWORD_ONLY_SUBJECT;
+  if (designated) {
+    const rows = await db.select().from(schema.profiles)
+      .where(eq(schema.profiles.email, payload.email)).limit(1);
+    const profile = rows[0] as any;
+    if (profile?.id) userId = profile.id;
+  }
+  return {
+    userId, clerkUserId: null, isAdmin: true,
+    profileEmail: payload.email, profileStatus: "ACTIVE",
+    claims: null, databaseUnavailable: false, passwordOnly: true,
+  };
 }

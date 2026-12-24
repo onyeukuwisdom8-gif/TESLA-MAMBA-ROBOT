@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   hashAdminPassword, verifyAdminPassword, issueAdminSessionToken,
   verifyAdminSessionToken, readCookie, ADMIN_SESSION_COOKIE,
+  issueAdminPasswordOnlyToken, ADMIN_PASSWORD_ONLY_SUBJECT,
 } from "./admin-password";
 
 test("scrypt hash verifies only the correct password and stores no plaintext", () => {
@@ -36,4 +37,13 @@ test("cookie reader finds only the admin session cookie", () => {
   const req = { headers: { cookie: `other=1; ${ADMIN_SESSION_COOKIE}=abc.def; x=2` } } as any;
   assert.equal(readCookie(req, ADMIN_SESSION_COOKIE), "abc.def");
   assert.equal(readCookie({ headers: {} } as any, ADMIN_SESSION_COOKIE), undefined);
+});
+
+test("password-only token carries password mode and designated/synthetic identity", () => {
+  process.env.CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY || "test-secret";
+  const payload = verifyAdminSessionToken(issueAdminPasswordOnlyToken(7));
+  assert.equal(payload?.mode, "password");
+  assert.equal(payload?.sub, ADMIN_PASSWORD_ONLY_SUBJECT);
+  assert.equal(payload?.v, 7);
+  assert.ok(payload?.email.includes("@"));
 });

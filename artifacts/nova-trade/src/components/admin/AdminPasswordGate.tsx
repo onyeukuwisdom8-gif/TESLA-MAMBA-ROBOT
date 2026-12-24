@@ -199,8 +199,8 @@ export default function AdminPasswordGate({ notify, children }: Props) {
           <>
             <h2 className="mt-4 text-lg font-bold text-ink">Set admin panel password</h2>
             <p className="mt-2 text-sm text-ink-soft/70">
-              This extra password locks the Super Admin and Company Panel. You will enter it
-              every new browser session. Only the designated Super Admin can set it.
+              This password is the only lock for the Super Admin — no email login.
+              Warning: no password is set yet, so set it now before anyone else does.
             </p>
             {state.canSetup ? (
               <form onSubmit={submitSetup} className="mt-5 grid gap-2 text-left">
@@ -214,14 +214,14 @@ export default function AdminPasswordGate({ notify, children }: Props) {
                 </button>
               </form>
             ) : (
-              <p className="mt-4 text-sm font-semibold text-ink">Sign in with the designated Super Admin email to set it.</p>
+              <p className="mt-4 text-sm font-semibold text-ink">Password setup is not available right now. Try again.</p>
             )}
           </>
         )}
         {state.kind === 'locked' && (
           <>
             <h2 className="mt-4 text-lg font-bold text-ink">Admin panel locked</h2>
-            <p className="mt-2 text-sm text-ink-soft/70">Enter the admin panel password to continue.</p>
+            <p className="mt-2 text-sm text-ink-soft/70">Enter only the admin password to continue. No email needed.</p>
             {state.lockedUntil && (
               <p className="mt-2 text-sm font-semibold text-ink">
                 Locked until {new Date(state.lockedUntil).toLocaleTimeString()} after too many wrong attempts.

@@ -24,7 +24,7 @@ import * as schema from "@workspace/db/schema";
 import { getCurrentMarketPrice } from "../market-stream";
 import { findMambaAssetByNormalized, getMambaAssetPrice } from "../lib/mamba-prices";
 import { hasServerAuthorizedAdminAccess } from "../lib/admin-security";
-import { checkAdminPasswordSession } from "../lib/admin-password";
+import { checkAdminPasswordSession, resolveAdminPasswordIdentity } from "../lib/admin-password";
 import { isDatabaseFailure } from "../lib/database-errors";
 import {
   isMambaExecutionConfigured,
@@ -79,12 +79,20 @@ type MambaIdentity = {
   profileStatus: string | null;
   claims: any;
   databaseUnavailable: boolean;
+  passwordOnly?: boolean;
 };
 
 async function mambaAuth(req: Request): Promise<MambaIdentity> {
   const a = getAuth(req);
   const claims = a.sessionClaims as any;
   if (!a.userId) {
+    try {
+      const passwordAdmin = await resolveAdminPasswordIdentity(req);
+      if (passwordAdmin) return passwordAdmin;
+    } catch (error) {
+      req.log.warn({ err: error }, "Admin password session lookup unavailable");
+      return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: true };
+    }
     return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: false };
   }
   try {

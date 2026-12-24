@@ -12,6 +12,7 @@ import {
   ADMIN_PASSWORD_KEY, ADMIN_PASSWORD_MIN_LENGTH, ADMIN_MAX_FAILED_ATTEMPTS, ADMIN_LOCKOUT_MS,
   checkAdminPasswordSession, clearAdminSessionCookie, hashAdminPassword, issueAdminSessionToken,
   loadAdminPasswordRecord, saveAdminPasswordRecord, setAdminSessionCookie, verifyAdminPassword,
+  issueAdminPasswordOnlyToken, resolveAdminPasswordIdentity,
 } from "../lib/admin-password";
 import { isDatabaseFailure } from "../lib/database-errors";
 import { getTableAccessPolicy, sanitizePublicPaymentMethodRow } from "../lib/table-access";
@@ -674,12 +675,22 @@ type AuthIdentity = {
   profileStatus: string | null;
   claims: any;
   databaseUnavailable: boolean;
+  passwordOnly?: boolean;
 };
 
 async function auth(req: Request): Promise<AuthIdentity> {
   const a = getAuth(req);
   const claims = a.sessionClaims as any;
   if (!a.userId) {
+    // Password-only Super Admin: a valid admin-password session cookie is
+    // the designated Super Admin identity, with no Clerk/email login.
+    try {
+      const passwordAdmin = await resolveAdminPasswordIdentity(req);
+      if (passwordAdmin) return passwordAdmin;
+    } catch (error) {
+      req.log.warn({ err: error }, "Admin password session lookup unavailable");
+      return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: true };
+    }
     return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: false };
   }
   try {
@@ -741,22 +752,6 @@ async function requireAdminMfa(req: Request, res: Response, identity?: Awaited<R
   return actor;
 }
 
-/** Admin identity check WITHOUT the password gate (for setup/unlock/status). */
-async function requireAdminIdentity(req: Request, res: Response) {
-  const actor = await auth(req);
-  if (actor.databaseUnavailable) { respondDatabaseUnavailable(res); return null; }
-  if (!actor.userId) { res.status(401).json({ error: "Authentication required." }); return null; }
-  if (!actor.isAdmin) { res.status(403).json({ error: "Company access required." }); return null; }
-  if (!hasServerAuthorizedAdminAccess(actor.isAdmin, actor.profileEmail, actor.claims)) {
-    res.status(403).json({ error: "A recent verified second factor is required for company access.", code: "ADMIN_MFA_REQUIRED" });
-    return null;
-  }
-  return actor;
-}
-
-function isDesignatedAdmin(actor: { profileEmail: string | null }): boolean {
-  return isDesignatedAdminEmail(actor.profileEmail);
-}
 
 async function requireUser(req: Request, res: Response): Promise<string | null> {
   const identity = await auth(req);
@@ -1037,6 +1032,11 @@ nova.get("/me", async (req, res) => {
   const identity = await auth(req);
   if (identity.databaseUnavailable) { respondDatabaseUnavailable(res); return; }
   if (!identity.userId) { res.status(401).json({ error: "Authentication required." }); return; }
+  if (identity.passwordOnly && identity.userId === "admin-password") {
+    // No designated profile row yet: never create a synthetic user profile.
+    res.json({ user: { id: identity.userId, email: identity.profileEmail, role: "SUPER_ADMIN", is_admin: true, status: "ACTIVE", currency: "USD" } });
+    return;
+  }
   const profile = await jit(identity.clerkUserId ?? identity.userId);
   const portfolio = profile
     ? (await db.select({ currency: schema.portfolios.currency }).from(schema.portfolios)
@@ -1173,16 +1173,16 @@ nova.get("/admin-preflight", async (req, res) => {
 /* ------------------------------------------------------------------ */
 
 nova.get("/admin-password/status", async (req, res) => {
-  const actor = await requireAdminIdentity(req, res);
-  if (!actor) return;
   try {
     const loaded = await loadAdminPasswordRecord();
-    const gate = loaded ? await checkAdminPasswordSession(req, actor) : null;
+    const actor = await auth(req);
+    const gate = loaded && actor.userId ? await checkAdminPasswordSession(req, actor) : null;
     res.json({
       data: {
         configured: Boolean(loaded),
         unlocked: Boolean(gate?.ok),
-        canSetup: !loaded && isDesignatedAdmin(actor),
+        // No email/Clerk needed: first setup is open only while unset.
+        canSetup: !loaded,
         lockedUntil: loaded?.record.lockedUntil && loaded.record.lockedUntil > Date.now()
           ? new Date(loaded.record.lockedUntil).toISOString() : null,
       },
@@ -1194,12 +1194,8 @@ nova.get("/admin-password/status", async (req, res) => {
 });
 
 nova.post("/admin-password/setup", async (req, res) => {
-  const actor = await requireAdminIdentity(req, res);
-  if (!actor) return;
-  if (!isDesignatedAdmin(actor)) {
-    res.status(403).json({ error: "Only the designated Super Admin can set the admin panel password." });
-    return;
-  }
+  // Password-only admin: first setup needs no email/Clerk. It is only
+  // possible while no password is set; afterwards unlock/change rules apply.
   const password = String(req.body?.password ?? "");
   const confirm = String(req.body?.confirmPassword ?? "");
   if (password.length < ADMIN_PASSWORD_MIN_LENGTH) {
@@ -1218,7 +1214,7 @@ nova.post("/admin-password/setup", async (req, res) => {
     }
     const record = hashAdminPassword(password, 1);
     await saveAdminPasswordRecord(null, record);
-    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    setAdminSessionCookie(res, issueAdminPasswordOnlyToken(record.version));
     res.json({ data: { ok: true, configured: true, unlocked: true } });
   } catch (error) {
     if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
@@ -1227,8 +1223,7 @@ nova.post("/admin-password/setup", async (req, res) => {
 });
 
 nova.post("/admin-password/unlock", async (req, res) => {
-  const actor = await requireAdminIdentity(req, res);
-  if (!actor) return;
+  // Password only — no email/Clerk login. Lockout below still applies.
   const password = String(req.body?.password ?? "");
   try {
     const loaded = await loadAdminPasswordRecord();
@@ -1272,7 +1267,7 @@ nova.post("/admin-password/unlock", async (req, res) => {
     if (record.failedAttempts || record.lockedUntil) {
       await saveAdminPasswordRecord(rowId, { ...record, failedAttempts: 0, lockedUntil: null });
     }
-    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    setAdminSessionCookie(res, issueAdminPasswordOnlyToken(record.version));
     res.json({ data: { ok: true, unlocked: true } });
   } catch (error) {
     if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
@@ -1303,7 +1298,7 @@ nova.post("/admin-password/change", async (req, res) => {
     // Version bump invalidates every earlier unlock session.
     const record = hashAdminPassword(newPassword, loaded.record.version + 1);
     await saveAdminPasswordRecord(loaded.rowId, record);
-    setAdminSessionCookie(res, issueAdminSessionToken(actor.clerkUserId ?? actor.userId!, actor.profileEmail!, record.version));
+    setAdminSessionCookie(res, issueAdminPasswordOnlyToken(record.version));
     res.json({ data: { ok: true, unlocked: true } });
   } catch (error) {
     if (isDatabaseFailure(error)) { respondDatabaseUnavailable(res); return; }
@@ -1312,8 +1307,6 @@ nova.post("/admin-password/change", async (req, res) => {
 });
 
 nova.post("/admin-password/lock", async (req, res) => {
-  const actor = await requireAdminIdentity(req, res);
-  if (!actor) return;
   clearAdminSessionCookie(res);
   res.json({ data: { ok: true, unlocked: false } });
 });

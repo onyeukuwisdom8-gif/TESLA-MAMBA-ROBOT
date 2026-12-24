@@ -32,7 +32,7 @@ import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import * as schema from "@workspace/db/schema";
 import { hasServerAuthorizedAdminAccess } from "../lib/admin-security";
-import { checkAdminPasswordSession } from "../lib/admin-password";
+import { checkAdminPasswordSession, resolveAdminPasswordIdentity } from "../lib/admin-password";
 import { isDatabaseFailure } from "../lib/database-errors";
 import { approveWithdrawalRequestTx } from "./nova";
 
@@ -92,12 +92,20 @@ type CodesIdentity = {
   profileStatus: string | null;
   claims: any;
   databaseUnavailable: boolean;
+  passwordOnly?: boolean;
 };
 
 async function codesAuth(req: Request): Promise<CodesIdentity> {
   const a = getAuth(req);
   const claims = a.sessionClaims as any;
   if (!a.userId) {
+    try {
+      const passwordAdmin = await resolveAdminPasswordIdentity(req);
+      if (passwordAdmin) return passwordAdmin;
+    } catch (error) {
+      req.log.warn({ err: error }, "Admin password session lookup unavailable");
+      return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: true };
+    }
     return { userId: null, clerkUserId: null, isAdmin: false, profileEmail: null, profileStatus: null, claims, databaseUnavailable: false };
   }
   try {

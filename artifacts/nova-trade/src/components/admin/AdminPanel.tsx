@@ -241,6 +241,10 @@ const STATUS_OPTIONS: ApprovalStatus[] = ['draft', 'pending', 'approved', 'disab
 export default function AdminPanel({ notify, variant = 'company', initialView = 'overview', onViewChange, onExit, onSignOut }: Props) {
   const isSuper = variant === 'super';
   const { user, profile, loading: authLoading } = useAuth();
+  // Super Admin (/admin) is password-only: the password gate already
+  // unlocked, so no Clerk user/profile is required to load data.
+  const adminIdentityReady = isSuper || Boolean(user?.id && profile?.is_admin);
+  const adminIdentityKey = isSuper ? 'admin-password' : (user?.id ?? null);
   const { rpcWithRetry, requestWithRetry, adminPreflight } = useAdminRpc();
   const [view, setViewState] = useState<AdminView>(initialView);
   const setView = useCallback((next: AdminView) => { setViewState(next); onViewChange?.(next); }, [onViewChange]);
@@ -465,7 +469,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
   }, []);
 
   useEffect(() => {
-    if (!user?.id || !profile?.is_admin || !adminAccessReady) return;
+    if (!adminIdentityReady || !adminAccessReady) return;
     const refreshAdminData = async () => {
       const preflight = await adminPreflight();
       if (preflight.error || !preflight.data?.ok) {
@@ -489,8 +493,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
     const interval = window.setInterval(refreshAdminData, 12000);
     return () => window.clearInterval(interval);
   }, [
-    user?.id,
-    profile?.is_admin,
+    adminIdentityReady,
     adminAccessReady,
     adminPreflight,
     loadUsers,
@@ -527,7 +530,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
   }, [notify, rpcWithRetry]);
 
   useEffect(() => {
-    if (authLoading || !user?.id || !profile?.is_admin || loadedForUserRef.current === user.id) return;
+    if ((!isSuper && authLoading) || !adminIdentityReady || !adminIdentityKey || loadedForUserRef.current === adminIdentityKey) return;
     let active = true;
     const loadAdminData = async () => {
       if (!active) return;
@@ -544,7 +547,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
         return;
       }
       setAdminAccessReady(true);
-      loadedForUserRef.current = user.id;
+      loadedForUserRef.current = adminIdentityKey;
       await Promise.all([
         loadUsers(), loadStats(), loadConversations(),
         loadCustomers(), loadDepositAccounts(), loadCryptoWallets(),
@@ -554,7 +557,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
     };
     loadAdminData();
     return () => { active = false; };
-  }, [authLoading, user?.id, profile?.is_admin, adminPreflight, loadUsers, loadStats, loadConversations, loadCustomers, loadDepositAccounts, loadCryptoWallets, loadWithdrawalRequests, loadDepositRequests, loadAdminNotifications, loadAdminSettings, loadActivityLogs, loadInstruments, loadAllTransactions, loadApiHealth]);
+  }, [authLoading, isSuper, adminIdentityReady, adminIdentityKey, adminPreflight, loadUsers, loadStats, loadConversations, loadCustomers, loadDepositAccounts, loadCryptoWallets, loadWithdrawalRequests, loadDepositRequests, loadAdminNotifications, loadAdminSettings, loadActivityLogs, loadInstruments, loadAllTransactions, loadApiHealth]);
 
   // Initialize settings form from settings data
   useEffect(() => {
@@ -1300,7 +1303,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
     );
   }
 
-  if (!user) {
+  if (!isSuper && !user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-surface p-8 text-center">
         <div className="w-16 h-16 rounded-full bg-gold-500/10 flex items-center justify-center mb-4">
@@ -1314,7 +1317,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
     );
   }
 
-  if (!profile?.is_admin) {
+  if (!isSuper && !profile?.is_admin) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-surface p-8 text-center">
         <div className="w-16 h-16 rounded-full bg-bear/10 flex items-center justify-center mb-4">
@@ -1358,7 +1361,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
     );
   }
 
-  const adminDisplayName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.username || user?.email?.split('@')[0] || 'Admin';
+  const adminDisplayName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.username || user?.email?.split('@')[0] || (isSuper ? 'Super Admin' : 'Admin');
 
   return (
     <div className={isSuper ? 'dark super-admin min-h-screen bg-[#070b14] text-white' : 'flex min-h-screen bg-surface'}>
