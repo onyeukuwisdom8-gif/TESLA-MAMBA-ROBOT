@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
-import { eq } from "drizzle-orm";
+import { eq, ilike } from "drizzle-orm";
 import { db } from "@workspace/db";
 import * as schema from "@workspace/db/schema";
 import { DESIGNATED_ADMIN_EMAILS, isDesignatedAdminEmail } from "./admin-security";
@@ -253,7 +253,7 @@ export async function resolveAdminPasswordIdentity(req: Request): Promise<AdminP
   let userId = ADMIN_PASSWORD_ONLY_SUBJECT;
   if (designated) {
     const rows = await db.select().from(schema.profiles)
-      .where(eq(schema.profiles.email, payload.email)).limit(1);
+      .where(ilike(schema.profiles.email, payload.email)).limit(1);
     const profile = rows[0] as any;
     if (profile?.id) userId = profile.id;
   }

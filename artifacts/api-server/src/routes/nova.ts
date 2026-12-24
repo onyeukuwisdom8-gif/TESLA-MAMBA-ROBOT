@@ -698,10 +698,23 @@ async function auth(req: Request): Promise<AuthIdentity> {
       eq(schema.profiles.id, a.userId),
       eq(schema.profiles.userId, a.userId),
     )).orderBy(asc(schema.profiles.createdAt), asc(schema.profiles.id)).limit(1))[0] as any;
+    const clerkIsAdmin = Boolean(p?.isAdmin || p?.role === "ADMIN" || p?.role === "SUPER_ADMIN");
+    // A valid password-only admin session must not be shadowed by a
+    // signed-in non-admin Clerk profile: the gate can report "unlocked"
+    // while preflight then rejects that profile as "Company access
+    // unavailable". Prefer the password identity in that case.
+    if (!clerkIsAdmin) {
+      try {
+        const passwordAdmin = await resolveAdminPasswordIdentity(req);
+        if (passwordAdmin) return passwordAdmin;
+      } catch (error) {
+        req.log.warn({ err: error }, "Admin password session lookup unavailable");
+      }
+    }
     return {
       userId: p?.id ?? a.userId,
       clerkUserId: a.userId,
-      isAdmin: Boolean(p?.isAdmin || p?.role === "ADMIN" || p?.role === "SUPER_ADMIN"),
+      isAdmin: clerkIsAdmin,
       profileEmail: p?.email ?? null,
       profileStatus: p?.status ?? null,
       claims,
@@ -730,6 +743,14 @@ function respondDatabaseUnavailable(res: Response) {
 
 async function requireAdminMfa(req: Request, res: Response, identity?: Awaited<ReturnType<typeof auth>>) {
   const actor = identity ?? await auth(req);
+  if (!actor.isAdmin) {
+    try {
+      const passwordAdmin = await resolveAdminPasswordIdentity(req);
+      if (passwordAdmin) Object.assign(actor, passwordAdmin);
+    } catch (error) {
+      req.log.warn({ err: error }, "Admin password session lookup unavailable");
+    }
+  }
   if (actor.databaseUnavailable) { respondDatabaseUnavailable(res); return null; }
   if (!actor.userId) { res.status(401).json({ error: "Authentication required." }); return null; }
   if (!actor.isAdmin) { res.status(403).json({ error: "Company access required." }); return null; }
