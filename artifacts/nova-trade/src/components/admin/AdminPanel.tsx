@@ -1374,7 +1374,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
             <Shield className="w-5 h-5 text-gold-300" />
           </div>
           <div>
-            <div className="text-sm font-bold text-ink">Company Panel</div>
+            <div className="text-sm font-bold text-ink">Super Admin</div>
             <div className="text-xs text-ink-soft/50">Coinmarket Cap</div>
           </div>
         </div>
@@ -1399,7 +1399,7 @@ export default function AdminPanel({ notify, variant = 'company', initialView = 
                   <Shield className="w-5 h-5 text-gold-300" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-ink">Company Panel</div>
+                  <div className="text-sm font-bold text-ink">Super Admin</div>
                   <div className="text-xs text-ink-soft/50">Coinmarket Cap</div>
                 </div>
               </div>

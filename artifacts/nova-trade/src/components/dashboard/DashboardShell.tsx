@@ -3,9 +3,7 @@ import {
   LayoutDashboard,
   CandlestickChart,
   UserCircle,
-  History,
-  Shield,
-  Mail,
+  History,  Mail,
   Bell,
   Star,
   LogOut,
@@ -38,9 +36,6 @@ import HistoryTab from '@/components/dashboard/HistoryTab';
 import MessagesTab from '@/components/dashboard/MessagesTab';
 import WatchlistTab from '@/components/dashboard/WatchlistTab';
 import NotificationsTab from '@/components/dashboard/NotificationsTab';
-import AdminPanel from '@/components/admin/AdminPanel';
-import AdminPasswordGate from '@/components/admin/AdminPasswordGate';
-import AdminErrorBoundary from '@/components/admin/AdminErrorBoundary';
 import MarketsTab from '@/components/dashboard/MarketsTab';
 import LiveChartTab from '@/components/dashboard/LiveChartTab';
 import MambaTab from '@/components/dashboard/MambaTab';
@@ -72,8 +67,7 @@ export type DashboardTab =
   | 'account'
   | 'messages'
   | 'watchlist'
-  | 'notifications'
-  | 'admin';
+  | 'notifications';
 
 interface Props {
   onExit: () => void;
@@ -148,10 +142,6 @@ export default function DashboardShell({ onExit, notify }: Props) {
 
   const displayName = profile?.username || profile?.first_name || (user?.email?.split('@')[0] ?? 'Trader');
 
-  useEffect(() => {
-    if (!isAdmin && tab === 'admin') setTab('overview');
-  }, [isAdmin, tab]);
-
   const handleSignOut = async () => {
     await signOut();
     onExit();
@@ -190,10 +180,6 @@ export default function DashboardShell({ onExit, notify }: Props) {
     { id: 'portfolio', label: 'Portfolio', icon: PieChart },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
   ];
-
-  if (isAdmin) {
-    secondaryNavItems.push({ id: 'admin', label: 'Company Panel', icon: Shield });
-  }
 
   const visiblePrimaryNavItems = isUnderReview
     ? primaryNavItems.filter((item) => item.id === 'overview')
@@ -261,9 +247,6 @@ export default function DashboardShell({ onExit, notify }: Props) {
     >
       <item.icon className="w-4 h-4 shrink-0" />
       {item.label}
-      {item.id === 'admin' && (
-        <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 font-bold">COMPANY</span>
-      )}
       {item.id === 'mamba' && (
         <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ background: 'rgba(22,199,132,0.2)', color: '#16C784' }}>NEW</span>
       )}
@@ -485,13 +468,6 @@ export default function DashboardShell({ onExit, notify }: Props) {
               {tab === 'account' && <AccountTab notify={notify} />}
               {tab === 'messages' && <MessagesTab />}
             </>
-          )}
-          {tab === 'admin' && isAdmin && (
-            <AdminErrorBoundary>
-              <AdminPasswordGate notify={notify}>
-                <AdminPanel notify={notify} />
-              </AdminPasswordGate>
-            </AdminErrorBoundary>
           )}
         </div>
 

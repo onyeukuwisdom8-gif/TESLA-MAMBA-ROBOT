@@ -1,8 +1,7 @@
 # TESLA MAMBA ROBOT
 
 TESLA MAMBA ROBOT is a trading platform website with a user dashboard,
-Mamba Robot packages, deposits and withdrawals, and a Company Panel for
-the admin inside the dashboard.
+Mamba Robot packages, deposits and withdrawals, and a separate Super Admin at `/admin`.
 
 Live site: not deployed yet. Domain to be chosen by Wisdom.
 
@@ -25,10 +24,10 @@ Live site: not deployed yet. Domain to be chosen by Wisdom.
 - Sign-in: Clerk
 - Mamba Robot v2: 50 packages
 - Withdrawal Client Codes, in order: COT, IMF, TAX, APT, NRT, PIN.
-  The admin sets these codes for each user in the Company Panel,
+  The admin sets these codes for each user in the Super Admin,
   Client Codes tab.
-- Company Panel: a tab inside `/dashboard` for admin users only.
-  There is no separate admin website address.
+- Super Admin: separate password-only `/admin` route. It is not
+  visible or accessible from the user `/dashboard`.
 
 ## Hosting
 
@@ -61,7 +60,7 @@ settings yourself. Do not send secret values in chat.
 4. Deploy the website (`artifacts/nova-trade/`) and connect it
    to the backend and to Clerk sign-in.
 5. Test sign-in, dashboard, Mamba packages, deposits, withdrawals,
-   and the Company Panel before telling users.
+   and the Super Admin before telling users.
 
 ## TESLA MAMBA ROBOT deploy settings (no secrets in code)
 

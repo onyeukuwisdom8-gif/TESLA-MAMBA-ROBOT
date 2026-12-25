@@ -74,7 +74,7 @@ export function MambaFundingCards({ selected, onSelect }: {
   );
 }
 
-/** Admin editor used in Crypto Wallets (Super Admin / Company Panel) and the Mamba admin tab. */
+/** Admin editor used in Crypto Wallets (Super Admin / Super Admin) and the Mamba admin tab. */
 export function MambaFundingAddressesEditor() {
   const { addresses, setAddresses, loading, error, setError } = useFundingAddresses();
   const [saving, setSaving] = useState(false);
