@@ -32,6 +32,7 @@ import {
 } from "../lib/mamba-execution";
 import {
   MambaV2Error,
+  dailyTradeLimitForPrice,
   chargeMambaWallet,
   enrichTradeRecord,
   getMambaMarketFlow,
@@ -316,7 +317,7 @@ async function getOrCreateAllowance(tx: any, userId: string, subscription: any) 
   if (existing) return existing;
   const row = {
     id: crypto.randomUUID(), userId, subscriptionId: subscription.id,
-    allowanceDate: date, tradesLimit: subscription.tradesPerDay, tradesUsed: 0,
+    allowanceDate: date, tradesLimit: Math.min(20, Number(subscription.tradesPerDay) || 1), tradesUsed: 0,
     resetAt: nextUtcMidnight(),
   };
   await tx.insert(schema.mambaDailyAllowances).values(row).onConflictDoNothing();
@@ -412,7 +413,7 @@ mamba.get("/status", async (req, res) => {
       )).limit(1))[0] as any;
       if (!allowance) {
         allowance = {
-          allowance_date: date, trades_limit: active.tradesPerDay, trades_used: 0,
+          allowance_date: date, trades_limit: Math.min(20, Number(active.tradesPerDay) || 1), trades_used: 0,
           reset_at: nextUtcMidnight().toISOString(),
         };
       } else {
@@ -552,6 +553,19 @@ mamba.put("/admin/funding-addresses", async (req: any, res: any) => {
   }
 });
 
+let dailyLimitsSynced = false;
+/** One-time idempotent sync of stored daily trade limits to the price scale. */
+async function ensureDailyTradeLimits(): Promise<void> {
+  if (dailyLimitsSynced) return;
+  dailyLimitsSynced = true;
+  try {
+    const limit = "CASE WHEN price_usd < 1000 THEN 1 WHEN price_usd < 2500 THEN 2 WHEN price_usd < 4000 THEN 3 WHEN price_usd < 5000 THEN 4 WHEN price_usd < 7000 THEN 5 WHEN price_usd < 10000 THEN 6 WHEN price_usd < 15000 THEN 8 WHEN price_usd < 20000 THEN 10 WHEN price_usd < 30000 THEN 12 WHEN price_usd < 50000 THEN 15 ELSE 20 END";
+    await db.execute(sql.raw(`UPDATE mamba_packages SET trades_per_day = ${limit}, description = regexp_replace(description, '[0-9]+ Mamba trades per day', (${limit})::text || ' Mamba trades per day'), updated_at = now() WHERE trades_per_day <> ${limit}`));
+    await db.execute(sql.raw(`UPDATE mamba_subscriptions s SET trades_per_day = ${limit.replaceAll("price_usd", "p.price_usd")}, updated_at = now() FROM mamba_packages p WHERE p.id = s.package_id AND s.trades_per_day <> ${limit.replaceAll("price_usd", "p.price_usd")}`));
+    await db.execute(sql.raw("UPDATE mamba_daily_allowances a SET allowance = s.trades_per_day, remaining = LEAST(a.remaining, s.trades_per_day) FROM mamba_subscriptions s WHERE s.id = a.subscription_id AND a.allowance <> s.trades_per_day"));
+  } catch { dailyLimitsSynced = false; }
+}
+
 mamba.get("/packages", async (req, res) => {
   try {
     const userId = await requireMambaUser(req, res);
@@ -562,10 +576,10 @@ mamba.get("/packages", async (req, res) => {
       eq(schema.mambaPackages.isArchived, false),
     ];
     if (search) conditions.push(ilike(schema.mambaPackages.name, `%${search}%`));
-    const rows = await db.select().from(schema.mambaPackages)
+    await ensureDailyTradeLimits(); const rows = await db.select().from(schema.mambaPackages)
       .where(and(...conditions))
       .orderBy(asc(schema.mambaPackages.sortOrder), asc(schema.mambaPackages.priceUsd));
-    res.json({ packages: rows.map((r: any) => out(r)), count: rows.length });
+    res.json({ packages: rows.map((r: any) => ({ ...out(r), trades_per_day: dailyTradeLimitForPrice(r.priceUsd), description: String(r.description ?? "").replace(/[0-9]+ Mamba trades per day/, `${dailyTradeLimitForPrice(r.priceUsd)} Mamba trades per day`) })), count: rows.length });
   } catch (error) { mambaErrorHandler(error, req, res); }
 });
 
@@ -579,7 +593,7 @@ mamba.get("/packages/:id", async (req, res) => {
       res.status(404).json({ error: "Subscription package not found." });
       return;
     }
-    res.json({ package: out(row) });
+    res.json({ package: { ...out(row), trades_per_day: dailyTradeLimitForPrice(row.priceUsd), description: String(row.description ?? "").replace(/[0-9]+ Mamba trades per day/, `${dailyTradeLimitForPrice(row.priceUsd)} Mamba trades per day`) } });
   } catch (error) { mambaErrorHandler(error, req, res); }
 });
 
@@ -793,7 +807,7 @@ mamba.post("/subscribe", async (req, res) => {
         pricePaidUsd: String(pkg.priceUsd),
         currency: "USD",
         isAnnual: false,
-        tradesPerDay: pkg.tradesPerDay,
+        tradesPerDay: dailyTradeLimitForPrice(pkg.priceUsd),
         maxDailyVolumeUsd: String(pkg.maxDailyVolumeUsd),
         activatedAt,
         expiresAt,
@@ -820,7 +834,7 @@ mamba.post("/subscribe", async (req, res) => {
       await tx.insert(schema.notifications).values({
         id: crypto.randomUUID(), userId,
         title: type === "renewal" ? "Mamba Robot subscription renewed" : "Mamba Robot subscription activated",
-        message: `${pkg.name} is active until ${expiresAt.toISOString().slice(0, 10)}. ${pkg.tradesPerDay} Mamba trades per day.`,
+        message: `${pkg.name} is active until ${expiresAt.toISOString().slice(0, 10)}. ${dailyTradeLimitForPrice(pkg.priceUsd)} Mamba trades per day.`,
         type: "mamba_subscription", read: false,
         metadata: { subscriptionId: subscription.id, packageId: pkg.id },
       });
@@ -1322,7 +1336,7 @@ mamba.post("/admin/subscriptions/:id/action", async (req, res) => {
         patch.maxDailyVolumeUsd = String(pkg.maxDailyVolumeUsd);
       } else if (action === "adjust_allowance") {
         const tradesPerDay = Number(req.body?.trades_per_day ?? req.body?.tradesPerDay);
-        if (!Number.isFinite(tradesPerDay) || tradesPerDay < 0 || tradesPerDay > 1000) {
+        if (!Number.isFinite(tradesPerDay) || tradesPerDay < 0 || tradesPerDay > 20) {
           throw new MambaError("Daily trade allowance must be between 0 and 1000.");
         }
         patch.tradesPerDay = tradesPerDay;
@@ -1488,7 +1502,7 @@ mamba.post("/admin/annual-requests/:id/activate", async (req, res) => {
         packageId: pkg.id, packageName: pkg.name, status: "active",
         pricePaidUsd: String(annualPriceUsd), currency: "USD",
         isAnnual: true, annualRequestId: request.id,
-        tradesPerDay: pkg.tradesPerDay, maxDailyVolumeUsd: String(pkg.maxDailyVolumeUsd),
+        tradesPerDay: dailyTradeLimitForPrice(pkg.priceUsd), maxDailyVolumeUsd: String(pkg.maxDailyVolumeUsd),
         activatedAt: now, expiresAt,
         term: "ANNUAL", chargedAmount: String(annualPriceUsd),
       }).returning())[0];
@@ -1503,7 +1517,7 @@ mamba.post("/admin/annual-requests/:id/activate", async (req, res) => {
       await tx.insert(schema.notifications).values({
         id: crypto.randomUUID(), userId: request.userId,
         title: "Mamba Robot annual subscription activated",
-        message: `${pkg.name} annual plan is active until ${expiresAt.toISOString().slice(0, 10)}. ${pkg.tradesPerDay} Mamba trades per day.`,
+        message: `${pkg.name} annual plan is active until ${expiresAt.toISOString().slice(0, 10)}. ${dailyTradeLimitForPrice(pkg.priceUsd)} Mamba trades per day.`,
         type: "mamba_subscription", read: false,
         metadata: { subscriptionId: subscription.id, packageId: pkg.id, annual: true },
       });

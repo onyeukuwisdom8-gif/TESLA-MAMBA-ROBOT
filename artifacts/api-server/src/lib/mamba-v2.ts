@@ -89,6 +89,22 @@ export const outV2 = (row: Record<string, unknown>) => Object.fromEntries(
 /* Shared reads                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Daily trade limit by subscription price. Higher package = more, capped at 20/day. */
+export function dailyTradeLimitForPrice(priceUsd: unknown): number {
+  const p = Number(priceUsd);
+  if (!Number.isFinite(p) || p < 1000) return 1;
+  if (p < 2500) return 2;
+  if (p < 4000) return 3;
+  if (p < 5000) return 4;
+  if (p < 7000) return 5;
+  if (p < 10000) return 6;
+  if (p < 15000) return 8;
+  if (p < 20000) return 10;
+  if (p < 30000) return 12;
+  if (p < 50000) return 15;
+  return 20;
+}
+
 export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -499,7 +515,7 @@ export async function mambaSubscribe(
       packageId: pkg.id, packageName: pkg.name, status: "active",
       pricePaidUsd: unitsString(chargedUnits), currency: "USD",
       isAnnual: term === "ANNUAL",
-      tradesPerDay: pkg.tradesPerDay, maxDailyVolumeUsd: String(pkg.maxDailyVolumeUsd),
+      tradesPerDay: dailyTradeLimitForPrice(pkg.priceUsd), maxDailyVolumeUsd: String(pkg.maxDailyVolumeUsd),
       activatedAt: now, expiresAt,
       term, chargedAmount: unitsString(chargedUnits),
       runsActive: false, flowDirection: null, runsActivatedAt: null, runsActivatedBy: null,
@@ -512,7 +528,7 @@ export async function mambaSubscribe(
     await tx.insert(schema.notifications).values({
       id: crypto.randomUUID(), userId,
       title: "Mamba Robot subscription activated",
-      message: `${pkg.name} (${termInfo.label}) is active until ${expiresAt.toISOString().slice(0, 10)}. ${pkg.tradesPerDay} Mamba trades per day.`,
+      message: `${pkg.name} (${termInfo.label}) is active until ${expiresAt.toISOString().slice(0, 10)}. ${dailyTradeLimitForPrice(pkg.priceUsd)} Mamba trades per day.`,
       type: "mamba_subscription", read: false,
       metadata: { subscriptionId: subscription.id, packageId: pkg.id, term },
     });
@@ -606,7 +622,7 @@ export async function mambaOpenDailyTrades(
     if (existing.length > 0) {
       return { opened: existing, already_open: true, trade_date: date, total_stake: 0, skipped: [] };
     }
-    const allowance = Number(fresh.tradesPerDay);
+    const allowance = dailyTradeLimitForPrice(pkg.priceUsd);
     if (!(allowance > 0)) throw new MambaV2Error("This subscription has a daily trade allowance of zero.", 409, "NO_ALLOWANCE");
     const direction = fresh.flowDirection === "decrease" ? "SELL" : "BUY";
     // Pick the day's assets, then price them all BEFORE charging anything.
@@ -754,7 +770,7 @@ export async function mambaOpenUserTrade(
     if (sub.pausedByAdmin) {
       throw new MambaV2Error("This subscription is paused by the company.", 403, "SUBSCRIPTION_PAUSED");
     }
-    const allowance = Number(sub.tradesPerDay);
+    const allowance = Math.min(20, Math.max(1, Number(sub.tradesPerDay) || 1), dailyTradeLimitForPrice(sub.pricePaidUsd));
     if (!(allowance > 0)) throw new MambaV2Error("This subscription has a daily trade allowance of zero.", 409, "NO_ALLOWANCE");
     // Daily cap: how many robot trades has this subscription already opened today?
     const openedToday = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.mambaTradeRecords)
@@ -1211,7 +1227,7 @@ export async function mambaAdminUpdateSubscription(
     }
     if (patch.expiresAt !== undefined) values.expiresAt = patch.expiresAt;
     if (patch.tradesPerDay !== undefined) {
-      if (!Number.isFinite(patch.tradesPerDay) || patch.tradesPerDay < 0 || patch.tradesPerDay > 1000) {
+      if (!Number.isFinite(patch.tradesPerDay) || patch.tradesPerDay < 0 || patch.tradesPerDay > 20) {
         throw new MambaV2Error("Daily trade allowance must be between 0 and 1000.", 400);
       }
       values.tradesPerDay = Math.floor(patch.tradesPerDay);
@@ -1221,7 +1237,7 @@ export async function mambaAdminUpdateSubscription(
       if (!pkg || !pkg.isActive || pkg.isArchived) throw new MambaV2Error("Target package not found or unavailable.", 404);
       values.packageId = pkg.id;
       values.packageName = pkg.name;
-      values.tradesPerDay = pkg.tradesPerDay;
+      values.tradesPerDay = dailyTradeLimitForPrice(pkg.priceUsd);
       values.maxDailyVolumeUsd = String(pkg.maxDailyVolumeUsd);
     }
     const row = (await tx.update(schema.mambaSubscriptions).set(values as any)
@@ -1416,7 +1432,7 @@ export async function getMambaMarketFlow(userId: string) {
     }));
   } else {
     // Not opened yet: show the planned day's set (priced assets only).
-    const planned = selectDailyAssets(userId, date, Number(sub.tradesPerDay));
+    const planned = selectDailyAssets(userId, date, Math.min(20, Number(sub.tradesPerDay) || 1));
     assets = await Promise.all(planned.map(async (asset: MambaAsset) => {
       const quote = await getMambaAssetPrice(asset.symbol);
       const { score, label } = await getMambaAssetScore(asset.symbol);
@@ -1442,7 +1458,7 @@ export async function getMambaMarketFlow(userId: string) {
     flow_direction: sub.flowDirection ?? null,
     subscription: outV2(sub),
     trade_date: date,
-    allowance: Number(sub.tradesPerDay),
+    allowance: Math.min(20, Number(sub.tradesPerDay) || 1),
     trades_opened_today: openedRows.length,
     trades,
     assets,
