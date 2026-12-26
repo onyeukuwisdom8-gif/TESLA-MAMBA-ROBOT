@@ -95,7 +95,7 @@ export default function MambaOverviewCard({ onNavigate }: { onNavigate: (tab: Da
                 )}
               </>
             ) : (
-              <span style={{ color: "#D4A843" }}>50 premium packages from {formatMoney(700)}/month — up to 100 trades a day.</span>
+              <span style={{ color: "#D4A843" }}>50 premium packages from {formatMoney(700)}/month — up to 20 trades a day.</span>
             )}
           </div>
         </div>
